@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1010" width="1600" height="1010" font-family="Anek, 'Segoe UI', system-ui, sans-serif">
+<title>EduCRM architecture</title>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2447c8"/></marker>
+<marker id="tail" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M10 0L0 5L10 10z" fill="#2447c8"/></marker></defs>
+<rect x="0" y="0" width="1600" height="1010" rx="0" fill="#edf2f9" stroke="none" stroke-width="2" />
+<text x="48" y="62" font-size="34" font-weight="750" fill="#1a2760" text-anchor="start">EduCRM</text>
+<text x="188" y="62" font-size="24" font-weight="400" fill="#4c5a86" text-anchor="start">How student data gets in, and what stops it getting out</text>
+<text x="48" y="122" font-size="22" font-weight="700" fill="#1a2760" text-anchor="start">Students, on the internet</text>
+<rect x="48" y="146" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 163) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M7.6 12.2l2.2 2.2 4-4.6"/><path d="M12.2 13.6l.900.8 4-4.6"/></g>
+<text x="104" y="174" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">WhatsApp</text>
+<text x="104" y="196" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Meta Cloud API</text>
+<rect x="48" y="220" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 237) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-4.5 3.5V16H4z"/><path d="M8 9h8"/><path d="M8 12h5"/></g>
+<text x="104" y="248" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">SMS</text>
+<text x="104" y="270" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Exotel or another DLT gateway</text>
+<rect x="48" y="294" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 311) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h17v12h-6L12 19.5l-2.5-3h-6z"/><path d="M8.2 10.6h.01"/><path d="M12 10.6h.01"/><path d="M15.8 10.6h.01"/></g>
+<text x="104" y="322" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Web chat and enquiry form</text>
+<text x="104" y="344" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">The college website</text>
+<rect x="48" y="368" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 385) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h11.5v11H3.5z"/><path d="M15 10.5l5.5-3v9L15 13.5z"/></g>
+<text x="104" y="396" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Video</text>
+<text x="104" y="418" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Browser to browser, encrypted</text>
+<rect x="48" y="512" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 529) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h3.2l1.5 4.2-2 1.5a11 11 0 0 0 6 6l1.6-2 4.2 1.5v3.2a1.7 1.7 0 0 1-1.9 1.7C11 19.4 4.6 13 3.9 5.9A1.7 1.7 0 0 1 5.5 4z"/></g>
+<text x="104" y="540" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Phone calls</text>
+<text x="104" y="562" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">SIP trunk to Asterisk, or Exotel</text>
+<rect x="48" y="586" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(62 603) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h17v13h-17z"/><path d="M4 6l8 6.5L20 6"/></g>
+<text x="104" y="614" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Email</text>
+<text x="104" y="636" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">The admissions mailbox</text>
+<rect x="470" y="98" width="660" height="800" rx="0" fill="#fff" stroke="#1d3a9e" stroke-width="5" />
+<text x="500" y="140" font-size="22" font-weight="700" fill="#1a2760" text-anchor="start">One small server, inside the office</text>
+<rect x="498" y="164" width="290" height="236" rx="0" fill="#f6f9fe" stroke="#c3cfe6" stroke-width="1.5" />
+<rect x="498" y="164" width="290" height="7" rx="0" fill="#4c5a86" stroke="none" stroke-width="2" />
+<text x="516" y="202" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">Public door</text>
+<text x="770" y="202" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="end">port 8471</text>
+<g transform="translate(516 217) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="550" y="236" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Signed messages only</text>
+<g transform="translate(516 257) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="550" y="276" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Private links that expire</text>
+<g transform="translate(516 297) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="550" y="316" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">No sign-in, no search</text>
+<g transform="translate(516 337) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<text x="550" y="356" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Nothing else answers</text>
+<rect x="812" y="164" width="290" height="236" rx="0" fill="#f6f9fe" stroke="#c3cfe6" stroke-width="1.5" />
+<rect x="812" y="164" width="290" height="7" rx="0" fill="#1d3a9e" stroke="none" stroke-width="2" />
+<text x="830" y="202" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">Office door</text>
+<text x="1084" y="202" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="end">port 8470</text>
+<circle cx="842" cy="230" r="12.5" fill="#1a2760"/>
+<text x="842" y="236" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="864" y="236" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Office network</text>
+<circle cx="842" cy="270" r="12.5" fill="#1a2760"/>
+<text x="842" y="276" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="864" y="276" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Registered computer</text>
+<circle cx="842" cy="310" r="12.5" fill="#1a2760"/>
+<text x="842" y="316" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="864" y="316" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Sign-in tied to it</text>
+<circle cx="842" cy="350" r="12.5" fill="#1a2760"/>
+<text x="842" y="356" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="864" y="356" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Role, and a view limit</text>
+<rect x="498" y="448" width="604" height="172" rx="0" fill="#1a2760" stroke="none" stroke-width="2" />
+<text x="520" y="484" font-size="21" font-weight="700" fill="#fff" text-anchor="start">One gateway for every channel</text>
+<text x="520" y="514" font-size="17" font-weight="400" fill="#dfe7fb" text-anchor="start">Finds the student from the number or address, or adds a new one.</text>
+<text x="520" y="540" font-size="17" font-weight="400" fill="#dfe7fb" text-anchor="start">Blacks out numbers and addresses inside messages.</text>
+<text x="520" y="566" font-size="17" font-weight="400" fill="#dfe7fb" text-anchor="start">Dials and sends for the counsellor, who never sees the number.</text>
+<text x="520" y="592" font-size="17" font-weight="400" fill="#dfe7fb" text-anchor="start">Checks consent, STOP requests and the under-18 rule first.</text>
+<rect x="498" y="652" width="392" height="104" rx="0" fill="#fff" stroke="#c3cfe6" stroke-width="1.5" />
+<path d="M526 652v104" stroke="#d63f45" stroke-width="2"/>
+<text x="544" y="684" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">One timeline for each student</text>
+<text x="544" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Leads, allocation, pipeline, open questions</text>
+<text x="544" y="733" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Reply drafts, written here from approved facts</text>
+<rect x="906" y="652" width="196" height="104" rx="0" fill="#fff" stroke="#c3cfe6" stroke-width="1.5" />
+<text x="924" y="684" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">Logbook</text>
+<text x="924" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Every view, in a</text>
+<text x="924" y="733" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">chain that shows edits</text>
+<rect x="498" y="772" width="604" height="100" rx="0" fill="#ffe45e" stroke="none" stroke-width="2" />
+<g transform="translate(516 806) scale(1.333)" fill="none" stroke="#1a2760" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.5h12v9H6z"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g>
+<text x="562" y="808" font-size="18.5" font-weight="700" fill="#1a2760" text-anchor="start">SQLite file. Contacts and messages sealed with AES-256-GCM.</text>
+<text x="562" y="834" font-size="16.5" font-weight="400" fill="#1a2760" text-anchor="start">Matched by keyed fingerprint, so a stolen file shows no phone</text>
+<text x="562" y="856" font-size="16.5" font-weight="400" fill="#1a2760" text-anchor="start">number or email address.</text>
+<text x="1222" y="122" font-size="22" font-weight="700" fill="#1a2760" text-anchor="start">Staff, on the office network</text>
+<rect x="1222" y="146" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 163) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14h17"/><path d="M5 14v5.5"/><path d="M19 14v5.5"/><path d="M12 5a2.3 2.3 0 1 0 0 4.6A2.3 2.3 0 0 0 12 5z"/><path d="M8 14c0-2 1.8-3.2 4-3.2s4 1.2 4 3.2"/></g>
+<text x="1278" y="174" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Front desk</text>
+<text x="1278" y="196" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Walk-ins join the same timeline</text>
+<rect x="1222" y="220" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 237) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7"/><path d="M8.5 12.5h7"/><path d="M8.5 16h4"/></g>
+<text x="1278" y="248" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Counsellor</text>
+<text x="1278" y="270" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Own students only</text>
+<rect x="1222" y="294" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 311) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4z"/><path d="M3.5 18.5c0-3 2.2-4.7 5-4.7s5 1.7 5 4.7"/><path d="M16 6.5a2.3 2.3 0 1 0 0 4.6"/><path d="M16 13.8c2.6 0 4.5 1.5 4.5 4.2"/></g>
+<text x="1278" y="322" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Team lead</text>
+<text x="1278" y="344" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Own team only</text>
+<rect x="1222" y="368" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 385) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5h16"/><path d="M6.5 16v-5"/><path d="M11 16V6"/><path d="M15.5 16v-7.5"/><path d="M20 16v-3"/></g>
+<text x="1278" y="396" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Manager</text>
+<text x="1278" y="418" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Totals, set-up and security</text>
+<text x="1222" y="494" font-size="22" font-weight="700" fill="#b3262d" text-anchor="start">Refused and logged</text>
+<rect x="1222" y="512" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 529) scale(1.167)" fill="none" stroke="#b3262d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10.5H4z"/><path d="M9 19.5h6"/><path d="M12 15.5v4"/></g>
+<text x="1278" y="540" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Personal laptop in the office</text>
+<text x="1278" y="562" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">No registered key</text>
+<rect x="1222" y="586" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 603) scale(1.167)" fill="none" stroke="#b3262d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5H5v15h5"/><path d="M10 12h9.5"/><path d="M16 8.5l3.5 3.5-3.5 3.5"/></g>
+<text x="1278" y="614" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Any computer at home</text>
+<text x="1278" y="636" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Outside the network, or by tunnel</text>
+<rect x="1222" y="660" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(1236 677) scale(1.167)" fill="none" stroke="#b3262d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/><path d="M15 15l5 5"/></g>
+<text x="1278" y="688" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Bulk export, by anyone</text>
+<text x="1278" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">There is no such function</text>
+<path d="M378 177H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M378 251H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M378 325H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M378 399H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M424 177V399" stroke="#2447c8" stroke-width="2.4"/>
+<path d="M424 282H495" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<path d="M378 543H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M378 617H424" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M424 543V617" stroke="#2447c8" stroke-width="2.4"/>
+<path d="M424 580H495" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<path d="M1222 177H1176" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M1222 251H1176" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M1222 325H1176" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M1222 399H1176" stroke="#2447c8" stroke-width="2.4" fill="none"/>
+<path d="M1176 177V399" stroke="#2447c8" stroke-width="2.4"/>
+<path d="M1176 282H1105" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<path d="M1222 543H1174" stroke="#b3262d" stroke-width="2.4" stroke-dasharray="7 6"/>
+<g stroke="#b3262d" stroke-width="3.6" stroke-linecap="round"><path d="M1158 535l16 16M1174 535l-16 16"/></g>
+<path d="M1222 617H1174" stroke="#b3262d" stroke-width="2.4" stroke-dasharray="7 6"/>
+<g stroke="#b3262d" stroke-width="3.6" stroke-linecap="round"><path d="M1158 609l16 16M1174 609l-16 16"/></g>
+<path d="M1222 691H1174" stroke="#b3262d" stroke-width="2.4" stroke-dasharray="7 6"/>
+<g stroke="#b3262d" stroke-width="3.6" stroke-linecap="round"><path d="M1158 683l16 16M1174 683l-16 16"/></g>
+<path d="M643 400V445" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<path d="M957 400V445" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)" marker-start='url(#tail)' />
+<path d="M694 620V649" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)" marker-start='url(#tail)' />
+<path d="M1004 620V649" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<rect x="498" y="926" width="290" height="56" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(512 941) scale(1.083)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M12 12.5h8.5v3.5"/><path d="M17 12.5v2.5"/></g>
+<text x="550" y="950" font-size="18" font-weight="650" fill="#1a2760" text-anchor="start">Key file</text>
+<text x="550" y="971" font-size="15.5" font-weight="400" fill="#4c5a86" text-anchor="start">Kept apart from the database</text>
+<rect x="812" y="926" width="290" height="56" rx="0" fill="#fff" stroke="none" stroke-width="2" />
+<g transform="translate(826 941) scale(1.083)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16v11H4z"/><path d="M4 13.5h16"/><path d="M16.5 15.5h.01"/></g>
+<text x="864" y="950" font-size="18" font-weight="650" fill="#1a2760" text-anchor="start">Backup drive</text>
+<text x="864" y="971" font-size="15.5" font-weight="400" fill="#4c5a86" text-anchor="start">Encrypted, restore tested</text>
+<path d="M643 926V877" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<path d="M957 872V923" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
+<text x="48" y="700" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">What leaves the building</text>
+<text x="48" y="728" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">Only the messages themselves. Meta,</text>
+<text x="48" y="752" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">the phone company and the mail host</text>
+<text x="48" y="776" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">carry them, as they do today. The</text>
+<text x="48" y="800" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">record that joins them stays here.</text>
+</svg>

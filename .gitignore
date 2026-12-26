@@ -1,0 +1,8 @@
+# Student data, keys and passwords never go into Git.
+data/
+*.backup
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

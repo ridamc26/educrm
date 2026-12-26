@@ -1,0 +1,22 @@
+# Starts EduCRM with the computer. Edit the user and both paths, then:
+#   sudo cp deploy/educrm.service /etc/systemd/system/ && sudo systemctl enable --now educrm
+[Unit]
+Description=EduCRM
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=educrm
+WorkingDirectory=/opt/educrm
+ExecStart=/opt/educrm/.venv/bin/python -m educrm serve
+Restart=on-failure
+RestartSec=5
+# It needs its own folder, the key and the backup drive, and nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/educrm/data /media
+
+[Install]
+WantedBy=multi-user.target

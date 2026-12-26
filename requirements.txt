@@ -1,0 +1,4 @@
+# Three packages. Everything else EduCRM needs comes with Python.
+starlette>=0.46,<2
+uvicorn>=0.34,<1
+cryptography>=44,<60

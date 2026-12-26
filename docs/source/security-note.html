@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>EduCRM security note</title>
+<!-- One page of A4. To update: edit, open in a browser, print to PDF with background graphics on. -->
+<style>
+@font-face { font-family: Anek; src: url(../../web/shared/fonts/anek-latin.woff2); font-weight: 100 800; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: Anek; src: url(../../web/shared/fonts/anek-latin-ext.woff2); font-weight: 100 800; unicode-range: U+0100-02AF, U+20A0-20AB, U+20AD-20C0; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; width: 210mm; height: 297mm; padding: 11mm 13mm 9mm 20mm; font: 11pt/1.3 Anek, "Segoe UI", sans-serif; color: #1a2760; position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+body::before { content: ""; position: absolute; left: 14.5mm; top: 0; bottom: 0; border-left: 1.5pt solid #e4575c; }
+h1 { font-size: 23pt; line-height: 1; margin: 0; font-weight: 750; letter-spacing: -.01em; }
+header p { margin: 2mm 0 0; }
+header mark { background: #ffe45e; color: inherit; padding: .4mm 1.2mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; font-weight: 600; line-height: 1.55; }
+h2 { font-size: 13.5pt; margin: 0 0 1.2mm; line-height: 1.1; font-weight: 700; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 1.15mm 3mm 1.15mm 0; border-top: .6pt solid #c3cfe6; }
+thead th { border-top: 0; font-weight: 600; color: #4c5a86; padding-top: 0; }
+tbody th { font-weight: 700; width: 31mm; }
+td:nth-child(2) { width: 80mm; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { padding: .75mm 0 .75mm 0; }
+li b, p b { font-weight: 700; }
+footer { font-size: 10pt; color: #4c5a86; border-top: .6pt solid #c3cfe6; padding-top: 1.5mm; line-height: 1.3; }
+</style>
+<header>
+  <h1>EduCRM security note</h1>
+  <p><mark>Student data opens only on registered computers in the office. No member of staff can see or export a phone number. Twenty attacks were run on the working system. All twenty were stopped.</mark></p>
+</header>
+
+<section>
+  <h2>What keeps data in the office</h2>
+  <table>
+    <thead><tr><th>The case asks</th><th>What EduCRM does</th><th>What was tried against it</th></tr></thead>
+    <tbody>
+      <tr><th>Registered devices only</th><td>Each computer holds a private key that its browser will not hand over, and signs every request with it.</td><td>The right password on another laptop, a copied sign-in, a repeated request, an altered one, and guesses at a locked screen. All refused.</td></tr>
+      <tr><th>Office network only</th><td>The connection’s own address must be on the manager’s list. Anything a web proxy or tunnel passes on is refused.</td><td>A home address, forged headers and a tunnel. All refused, all logged.</td></tr>
+      <tr><th>Masked contacts</th><td>Numbers and email addresses are sealed with AES-256-GCM. No role has a “show” button. The gateway dials and sends, and blacks out contacts typed in messages.</td><td>Everything sent to the screen, and the raw database file, were searched for known contacts. None found. Guessing a hidden number stopped after 15 tries.</td></tr>
+      <tr><th>No bulk export</th><td>There is no export function. Lists stop at 25 rows. Opening more than 40 students in 10 minutes pauses the account.</td><td>Three export addresses refused. Fast copying stopped at 40 records, also when all were opened at the same instant.</td></tr>
+      <tr><th>Every view logged</th><td>Person, computer, address, student and time, each entry chained to the one before.</td><td>Entries changed, removed and cut from the end. Each was detected.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>The DPDP Rules, from 13 May 2027</h2>
+  <ul>
+    <li><b>Rule 6, safeguards.</b> Encryption, masking, access control and logs are above. Backups are encrypted, a restore was tested, and it erases again whoever had been erased. Log entries are never deleted, which covers the one-year minimum.</li>
+    <li><b>Rule 7, breaches.</b> The Lost computer screen shuts a device out and counts the students to tell, for their notice and the 72-hour report to the Board.</li>
+    <li><b>Rule 8, keeping records.</b> Some data must stay for a year, so the manager is warned before erasing it early.</li>
+    <li><b>Rule 10, under 18.</b> No message or call goes out until a parent agrees through a private link.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What it cannot do, and what the institute must add</h2>
+  <ul>
+    <li><b>Stop someone copying the screen.</b> A phone camera or a remote-control app such as AnyDesk still can. Every screen carries the viewer’s name, computer and time to trace a leak. Block such apps at the firewall.</li>
+    <li><b>Hide names in the database file.</b> Names, cities and programmes stay searchable, so turn on disk encryption, lock the server room and keep the key file on another drive.</li>
+    <li><b>Carry messages by itself.</b> Meta, the phone company and the mail host handle what passes through them. Rule 6 asks for security terms in those contracts.</li>
+    <li><b>Prove a parent’s identity.</b> The link shows only that someone with that phone says they are the parent. Rule 10 asks for a reliable check of identity and age, such as DigiLocker.</li>
+    <li><b>Replace an outside review.</b> These tests were written by the author. Have a specialist test it before real student data goes in.</li>
+  </ul>
+</section>
+
+<footer>Rerun the attacks at any time on the Security screen, or with <b>python -m educrm break-in</b>. Rule numbers and dates are from the DPDP Rules, 2025, Gazette of India G.S.R. 846(E), 13 November 2025. This note is not legal advice.</footer>
+</html>

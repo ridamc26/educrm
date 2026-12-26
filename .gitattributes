@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+# Windows needs its own line endings in these, also in a downloaded ZIP, so Git leaves them as they are.
+*.bat -text
+*.woff2 binary
+*.png binary
+*.xlsx binary
+*.pdf binary

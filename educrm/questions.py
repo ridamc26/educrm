@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 
 LETTER = r"[\w\u0900-\u097f]"  # \w leaves out the vowel signs of Hindi
 
@@ -72,7 +73,7 @@ class Line:
 
     def beyond(self, text: str) -> list[str]:
         """The words of a tidy question that this line says nothing about."""
-        return [w for w in self.names.sub(" ", text).split() if not PLAIN.fullmatch(w) and not self.covers.fullmatch(w)]
+        return [w for w in self.names.sub(" ", text).split() if not _plain(w) and not self.covers.fullmatch(w)]
 
     def answers(self, text: str) -> bool:
         return bool(self.names.search(text)) and kinds(text) <= self.kinds and not self.beyond(text)
@@ -131,6 +132,7 @@ LEAD_IN = re.compile(r"^(?:(?:and|also|so|then|plus|but|aur|or|ok|okay|hi+|hello
 ENDS = re.compile(r"([?!\n;।|]+|\.{1,}(?=\s|$))")
 PART = re.compile(r".{1,400}(?:\s|$)|.{400}", re.S)  # a sentence longer than this is read in parts, so no message can keep the server busy
 MOST = 20  # questions kept from one message
+AHEAD = 90  # characters that show how the next part begins
 JOINS = re.compile(r"\s*,\s*|\s+(?:and|aur|also|plus|but|or|और)\s+|\s*&\s*", re.I)
 
 
@@ -151,13 +153,18 @@ def tidy(text: str) -> str:
     return " ".join(re.sub(r"[^\w\u0900-\u097f]+", " ", text).split())
 
 
+@lru_cache(maxsize=2048)
+def _plain(word: str) -> bool:
+    return bool(PLAIN.fullmatch(word))
+
+
 def kinds(text: str) -> frozenset:
     return frozenset(name for name, pattern in KINDS.items() if pattern.search(text))
 
 
 def matters(text: str) -> list[str]:
     """The words of a tidy question that say what it is about."""
-    return [w for w in text.split() if w != "0" and not PLAIN.fullmatch(w)]
+    return [w for w in text.split() if w != "0" and not _plain(w)]
 
 
 def about(text: str) -> list[str]:
@@ -166,15 +173,21 @@ def about(text: str) -> list[str]:
 
 def _pieces(sentence: str) -> list[str]:
     """Split "fees, hostel and is there wifi" where each part can stand by itself."""
-    out, start = [], 0
-    for joint in JOINS.finditer(sentence):
-        left, right = tidy(sentence[start:joint.start()]), tidy(sentence[joint.end():])
-        after = JOINS.search(sentence, joint.end())
-        part = tidy(sentence[joint.end():after.start()]) if after else right
-        line = next((LINES[n] for n in about(left) if LINES[n].answers(left)), None)
-        new = set(about(part)) - set(about(left)) or matters(part) and (not matters(left) or line and line.beyond(part))
-        whole = joint.group().strip().lower() == "or" or YES_NO.search(left) and not about(left)  # "are boys and girls in the same hostel"
-        if left and (STARTS.search(right) or BACK.search(right) or new and not whole):
+    out, start, joints, last = [], 0, list(JOINS.finditer(sentence)), None
+    for i, joint in enumerate(joints):
+        rest = sentence[joint.end():]
+        part = tidy(rest[:joints[i + 1].start() - joint.end()] if i + 1 < len(joints) else rest)
+        ahead = tidy(rest[:AHEAD])
+        begins = STARTS.search(ahead) or len(rest) <= AHEAD and BACK.search(ahead)
+        subjects, words, again, last = set(about(part)), matters(part), part == last, part
+        if not begins and (again or not subjects and not words):  # nothing new, so do not read everything before it once more
+            continue
+        left = tidy(sentence[start:joint.start()])
+        before = about(left)
+        line = next((LINES[n] for n in before if LINES[n].answers(left)), None)
+        new = subjects - set(before) or words and (not matters(left) or line and line.beyond(part))
+        whole = joint.group().strip().lower() == "or" or YES_NO.search(left) and not before  # "are boys and girls in the same hostel"
+        if left and (begins or new and not whole):
             out.append(sentence[start:joint.start()])
             start = joint.end()
     return [*out, sentence[start:]]

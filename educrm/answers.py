@@ -20,7 +20,7 @@ from .vault import Vault
 FILLER = {"available", "availability", "option", "options", "facility", "facilities", "possible", "allowed", "provided", "kind", "arrangement"}
 
 
-@lru_cache(maxsize=8192)
+@lru_cache(maxsize=2048)
 def stem(word: str) -> str:
     """Installments and instalment are the same word here."""
     word = re.sub(r"([a-z])\1", r"\1", word)

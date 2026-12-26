@@ -39,9 +39,17 @@ class Bus:
 
     def send(self, topics: str | list[str] | set[str], kind: str, **data) -> None:
         wanted = {topics} if isinstance(topics, str) else set(topics)
-        message = f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        self._push([x for x in self._now() if x.topics & wanted], kind, data)
+
+    def send_all(self, kind: str, **data) -> None:
+        self._push(self._now(), kind, data)
+
+    def _now(self) -> list[Listener]:
         with self._lock:
-            targets = [listener for listener in self._listeners if listener.topics & wanted]
+            return list(self._listeners)
+
+    def _push(self, targets: list[Listener], kind: str, data: dict) -> None:
+        message = f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
         for listener in targets:
             try:
                 listener.loop.call_soon_threadsafe(listener.push, message)
@@ -49,9 +57,7 @@ class Bus:
                 self.leave(listener)  # that screen's loop has closed
 
     def close(self) -> None:
-        with self._lock:
-            targets = list(self._listeners)
-        for listener in targets:
+        for listener in self._now():
             try:
                 listener.loop.call_soon_threadsafe(listener.push, None)
             except RuntimeError:

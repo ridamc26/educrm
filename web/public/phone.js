@@ -9,10 +9,11 @@ const { people, institute } = await open("/phone/people");
 let who = people.find((p) => p.name === decodeURIComponent(location.hash.slice(1))) || people[0], app = "whatsapp", data = null, live = null, answered = 0, ticking = null;
 const seen = {};
 
-const list = h("nav", { class: "people", "aria-label": "Whose phone" }), screen = h("section", { class: "screen" }), ring = h("div", { class: "ring", hidden: true });
-fill(page, h("aside", {}, h("h1", {}, "Whose phone are you holding?"), h("p", {}, "These people are invented. Write or call as them, and watch it arrive in the office."), list), h("div", { class: "phone" }, screen, ring));
+const list = h("nav", { class: "people", "aria-label": "Whose phone" }), pick = h("select", { onchange: () => hold(people[pick.selectedIndex]) }, people.map((p) => h("option", {}, `${p.name}: ${p.about}`))), screen = h("section", { class: "screen" }), ring = h("div", { class: "ring", hidden: true });
+fill(page, h("aside", {}, h("h1", {}, "Whose phone are you holding?"), h("p", {}, "These people are invented. Write or call as them, and watch it arrive in the office."), list), h("label", { class: "pick" }, "Phone of", pick), h("div", { class: "phone" }, screen, ring));
 
 function drawPeople() {
+  pick.selectedIndex = people.indexOf(who);
   fill(list, people.map((p) => h("button", { type: "button", "aria-current": p === who ? "true" : null, onclick: () => hold(p) }, h("b", {}, p.name), h("span", {}, p.about))));
 }
 function links(text) { // our own private links open in a new tab

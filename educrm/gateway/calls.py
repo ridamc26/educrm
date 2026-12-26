@@ -47,6 +47,12 @@ class Calls(Core):
         if phone:
             self.ring_in(phone, ref, server, before=lambda event_id: server.matched(ref, event_id, channel))
 
+    def forget(self) -> None:
+        """Demo only: calls and callers from before fresh data was loaded."""
+        with self._turn:
+            self._calls.clear()
+            self._missed.clear()
+
     def on_call(self, staff_id: int) -> int | None:
         """The call this person is on, if any."""
         return next((c.event_id for c in list(self._calls.values()) if c.staff_id == staff_id), None)

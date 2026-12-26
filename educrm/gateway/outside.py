@@ -13,6 +13,7 @@ import json
 import secrets
 import sqlite3
 import threading
+from contextlib import contextmanager
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -26,11 +27,11 @@ class Outside:
 
     def __init__(self, path: Path, bus: Bus, whatsapp_secret: str, exotel_secret: str):
         self.bus, self.whatsapp_secret, self.exotel_secret = bus, whatsapp_secret, exotel_secret
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(
-            "PRAGMA journal_mode=WAL;"
+            "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;"
             "CREATE TABLE IF NOT EXISTS people(phone TEXT PRIMARY KEY, email TEXT, name TEXT, about TEXT, place INTEGER);"
             "CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, address TEXT, channel TEXT, mine INTEGER, subject TEXT, text TEXT, at INTEGER);"
             "CREATE INDEX IF NOT EXISTS messages_address ON messages(address, at);")
@@ -39,9 +40,19 @@ class Outside:
         with self._lock:
             return self._db.execute(sql, args).fetchall()
 
-    def wipe(self) -> None:
-        self._run("DELETE FROM people")
-        self._run("DELETE FROM messages")
+    @contextmanager
+    def rebuilding(self):
+        """Empty every phone and fill it again as one change. A phone that asks meanwhile waits."""
+        with self._lock:
+            self._db.execute("BEGIN")
+            try:
+                self._db.execute("DELETE FROM people")
+                self._db.execute("DELETE FROM messages")
+                yield
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+            self._db.execute("COMMIT")
 
     def close(self) -> None:
         with self._lock:

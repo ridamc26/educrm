@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .db import Database, now
 from .gate import Person, Refused
@@ -18,6 +20,7 @@ from .vault import Vault
 FILLER = {"available", "availability", "option", "options", "facility", "facilities", "possible", "allowed", "provided", "kind", "arrangement"}
 
 
+@lru_cache(maxsize=8192)
 def stem(word: str) -> str:
     """Installments and instalment are the same word here."""
     word = re.sub(r"([a-z])\1", r"\1", word)
@@ -54,14 +57,15 @@ class Answers:
         self.db, self.vault = db, vault
         self.hide = lambda text: (text, [])  # the gateway puts its own here
         self._entries: list[Entry] | None = None
+        self.lock = threading.RLock()
 
     # ---- the book ----------------------------------------------------------
 
     def _book(self) -> list[Entry]:
-        entries = self._entries
-        if entries is None:
-            entries = self._entries = [self._entry(r) for r in self.db.all("SELECT * FROM answers WHERE state='approved'")]
-        return entries
+        with self.lock:  # so a list read just before a change cannot be kept after it
+            if self._entries is None:
+                self._entries = [self._entry(r) for r in self.db.all("SELECT * FROM answers WHERE state='approved'")]
+            return self._entries
 
     @staticmethod
     def _entry(row) -> Entry:
@@ -81,7 +85,8 @@ class Answers:
         return best[2] if best[0] else None
 
     def forget(self) -> None:
-        self._entries = None
+        with self.lock:
+            self._entries = None
 
     def _clean(self, body: dict) -> dict:
         question, text, hindi = (self.hide(" ".join(str(body.get(k) or "").split()))[0] for k in ("question", "body", "hindi"))

@@ -1,20 +1,26 @@
 """Many things at the same moment, and people who try to work around the rules."""
 import asyncio
+import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import unittest
+import urllib.request
 from pathlib import Path
 
 from educrm.backup import backup, erase_again, restore
 from educrm.bus import stream
 from educrm.config import Settings
 from educrm.db import now
-from educrm.gate import MINUTE, Refused
+from educrm.gate import MINUTE, Person, Refused
 from educrm.gateway.messages import Incoming
 from educrm.office_api import OfficeApi
+from educrm.seed import seed
 from educrm.serve import Doors, open_port, port_free
 from educrm.system import EduCRM
 
@@ -149,3 +155,70 @@ class StartTests(OfficeTest):
             self.assertEqual(self.db.value("SELECT name FROM students"), "Still Here")
         self.assertIn("already open in another window, so nothing was reloaded", out.stdout + out.stderr)
         self.assertEqual(out.returncode, 1)
+
+
+class FreshDemoTests(unittest.TestCase):
+    """"Start the demo again" while other screens are open. A half-loaded demo once shut every computer out until a restart."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        with socket.socket() as a, socket.socket() as b, socket.socket() as c:
+            for s in (a, b, c):
+                s.bind(("127.0.0.1", 0))
+            office, public, home = (s.getsockname()[1] for s in (a, b, c))
+        self.s = EduCRM(Settings(data_dir=self.dir, office_port=office, public_port=public, home_port=home))
+        seed(self.s)
+        self.doors = Doors(self.s).__enter__()
+        self.addCleanup(self.doors.__exit__)
+        self.office, self.phones = f"http://127.0.0.1:{office}", f"http://127.0.0.1:{public}"
+
+    def test_nobody_is_shut_out_while_fresh_data_loads(self):
+        done, seen = threading.Event(), {"page": set(), "hello": set(), "phones": set(), "networks": set(), "book": set()}
+
+        def look(name, ask):
+            while not done.is_set():
+                seen[name].add(ask())
+
+        def people():
+            with urllib.request.urlopen(urllib.request.Request(f"{self.phones}/phone/people", b"{}", {"Content-Type": "application/json"}), timeout=20) as reply:
+                return len(json.loads(reply.read())["people"])
+
+        def again():
+            try:
+                for _ in range(2):
+                    seed(self.s)
+                    time.sleep(0.05)
+            finally:
+                done.set()
+        together(again, lambda: look("page", lambda: urllib.request.urlopen(self.office + "/", timeout=20).status),
+                 lambda: look("phones", people),
+                 lambda: look("networks", lambda: self.s.gate.office_network("127.0.0.1")),
+                 lambda: look("book", lambda: len(self.s.answers._book())), limit=90)
+        self.assertEqual(seen["page"], {200})
+        self.assertEqual(seen["phones"], {7})
+        self.assertEqual(seen["networks"], {"This computer"})
+        self.assertEqual(seen["book"], {11})
+        self.assertTrue(self.s.log.verify()["ok"])
+        self.assertEqual(self.s.db.all("PRAGMA foreign_key_check"), [])
+        self.assertEqual(self.s.db.value("SELECT COUNT(*) FROM alerts WHERE ip='127.0.0.1'"), 0)
+
+    def test_every_open_screen_and_phone_hears_of_fresh_data(self):
+        async def listen():
+            office, phone = self.s.bus.listen("staff:4"), self.s.bus.listen("phone:+915555510001")
+            await asyncio.get_running_loop().run_in_executor(None, seed, self.s)
+            await asyncio.sleep(0.05)
+            return [[x.queue.get_nowait().split("\n")[0] for _ in range(x.queue.qsize())] for x in (office, phone)]
+        office, phone = asyncio.run(listen())
+        self.assertIn("event: removed", office)
+        self.assertIn("event: message", phone)
+
+    def test_what_the_server_remembers_goes_with_the_old_data(self):
+        self.s.gate.refused("OUTSIDE_OFFICE", ip="203.0.113.25", what="GET /")
+        manager = Person(1, "Meera", "manager", None, "d", "Server PC", "127.0.0.1", "")
+        self.s.answers.add({"question": "Is there wifi in the hostel?", "body": "Yes, in every room."}, manager)
+        self.assertEqual(len(self.s.answers._book()), 12)
+        seed(self.s)
+        self.assertEqual(len(self.s.answers._book()), 11)
+        self.s.gate.refused("OUTSIDE_OFFICE", ip="203.0.113.25", what="GET /")  # the same visitor, seconds later
+        self.assertEqual(self.s.db.value("SELECT COUNT(*) FROM alerts WHERE ip='203.0.113.25'"), 1)

@@ -190,15 +190,25 @@ class Database:
     def set_setting(self, key: str, value: str) -> None:
         self.run("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, value)
 
-    def wipe(self) -> None:
-        """Demo only: drop every table and start again."""
+    @contextmanager
+    def rebuilding(self):
+        """Demo only: empty every table and fill them again as one change. Everyone else sees the old data until it is complete."""
         with self._writing:
             connection = self._connection()
-            connection.execute("PRAGMA foreign_keys=OFF")
-            for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
-                connection.execute(f'DROP TABLE "{name}"')
-            connection.executescript(SCHEMA)
-            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA foreign_keys=OFF")  # SQLite ignores this once a change has begun
+            try:
+                with self.writing():
+                    for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+                        connection.execute(f'DROP TABLE "{name}"')
+                    statement = ""
+                    for line in SCHEMA.splitlines(keepends=True):
+                        statement += line
+                        if sqlite3.complete_statement(statement):
+                            connection.execute(statement)
+                            statement = ""
+                    yield
+            finally:
+                connection.execute("PRAGMA foreign_keys=ON")
 
     def close(self) -> None:
         for connection in self._open:

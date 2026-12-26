@@ -20,7 +20,7 @@ Everyone in the demo is invented, and their numbers start with 5, which no India
 
 ## Try these seven things
 
-Open the student's phone in a second window: <http://localhost:8471/phone>
+First put a student's phone beside the office: on Aarav's page, click **…**, then **Hold this student's phone**. You can also open <http://localhost:8471/phone>.
 
 1. **Send a WhatsApp as Aarav** with a phone number in it. It reaches Priya's timeline in about a second, with the number blacked out.
 2. **Press “Write a reply” as Priya.** The draft answers what he asked, using only the programme sheet and answers the team lead has approved.
@@ -30,7 +30,7 @@ Open the student's phone in a second window: <http://localhost:8471/phone>
 6. **Open <http://localhost:8472>**, which behaves like a connection from home. It is refused, and the manager gets an alert.
 7. **Sign in as Meera, open Security, run the break-in test.** Twenty real attacks run against the server in front of you.
 
-To start again with fresh demo data, double-click `start-fresh.bat`, or run `sh start.sh --fresh`.
+To start again with fresh demo data, sign in as Meera and choose **Start the demo again** from the menu at the bottom left. `start-fresh.bat` and `sh start.sh --fresh` do the same when EduCRM is closed.
 
 | A question no draft can answer yet | The answer book |
 |---|---|
@@ -86,10 +86,10 @@ Open [docs/cost-per-seat.xlsx](docs/cost-per-seat.xlsx) and change the blue cell
 .venv/bin/python -m unittest discover -s tests -t .     # Windows: .venv\Scripts\python
 ```
 
-- **165 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
+- **168 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
 - **Reading questions** is tested on 775 invented messages, each labelled with what it asks (`tests/questions.txt`). The word lists were tuned on them, so new wording will sometimes be misread: of the last 50 messages, before any tuning on them, 41 were read exactly as labelled, and two questions were passed over.
 - **Phone calls** are tested through a real [Asterisk](https://www.asterisk.org) server in both directions. These nine tests are skipped if Asterisk is not installed.
-- **16 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background: `pip install playwright`, `playwright install chromium`, then `python -m unittest tests.browser.test_journeys`.
+- **18 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background: `pip install playwright`, `playwright install chromium`, then `python -m unittest tests.browser.test_journeys`.
 - **Load and age:** `tools/load_test.py` and `tools/year_test.py` produce the figures in the cost sheet.
 
 **Not tested yet:** live WhatsApp, Exotel, SIP trunk and mailbox accounts, which need the institute's own registrations. Their adapters follow the providers' documents and are tested against local stand-ins. Video between two networks may need a relay (TURN) server.

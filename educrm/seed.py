@@ -148,16 +148,14 @@ class Seeder:
 
     def run(self) -> dict:
         db = self.s.db
-        with db.writing():
-            self.basics()
-            self.heroes()
-            self.crowd()
-            for answer, times in self.used.items():
-                db.run("UPDATE answers SET used=? WHERE id=?", times, answer)
-            self.s.answers.catch_up()
+        self.basics()
+        self.heroes()
+        self.crowd()
+        for answer, times in self.used.items():
+            db.run("UPDATE answers SET used=? WHERE id=?", times, answer)
+        self.s.answers.catch_up()
         self.write_history()
         self.parent_request()
-        self.s.log.seal()
         return {"students": db.value("SELECT COUNT(*) FROM students"), "events": db.value("SELECT COUNT(*) FROM events"),
                 "staff": db.value("SELECT COUNT(*) FROM staff"), "log": db.value("SELECT COUNT(*) FROM log")}
 
@@ -527,17 +525,22 @@ class Seeder:
 
 
 def seed(system) -> dict:
-    """Wipe the demo and fill it again. Never runs in office mode."""
+    """Wipe the demo and fill it again, even while people are using it. Never runs in office mode."""
     if not system.settings.demo:
         raise RuntimeError("Synthetic data can only be loaded in demo mode")
-    kept = [dict(d) for d in system.db.all("SELECT * FROM devices WHERE status='registered' AND decided_by IS NULL")]
-    system.db.wipe()
+    db = system.db
+    kept = {"devices": db.all("SELECT * FROM devices WHERE status='registered' AND decided_by IS NULL"),  # the browser that asked for this must not be locked out
+            "settings": db.all("SELECT * FROM settings WHERE key IN ('key_check','setup_hash','setup_ends')")}
+    with db.rebuilding(), system.outside.rebuilding(), system.answers.lock:  # in this order, so nobody who waits here holds something we need
+        result = Seeder(system).run()
+        for table, rows in kept.items():
+            for row in map(dict, rows):
+                db.run(f"INSERT OR REPLACE INTO {table}({','.join(row)}) VALUES({','.join('?' * len(row))})", *row.values())
     system.log.forget_seal()
-    system.outside.wipe()
-    system.gate._networks = None
-    result = Seeder(system).run()
-    for d in kept:  # a reset should not lock out the browser that asked for it
-        columns = ",".join(d)
-        system.db.run(f"INSERT OR IGNORE INTO devices({columns}) VALUES({','.join('?' * len(d))})", *d.values())
+    system.log.seal()
+    for part in (system.answers, system.gateway, system.gate):  # what they remember is about the old data
+        part.forget()
     system.started_at = now()
+    system.bus.send_all("removed")  # every open screen goes back to the sign-in page
+    system.bus.send_all("message")  # and every open phone shows its new messages
     return result

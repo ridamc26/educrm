@@ -186,6 +186,41 @@ class Journeys(unittest.TestCase):
         office.wait_for_timeout(500)
         expect(office.locator(".composer textarea")).to_have_value("My own words")  # never overwritten
 
+    def test_half_a_laptop_screen_beside_the_phone(self):
+        office, phone = self.sign_in("Priya"), self.phone("Aarav Sharma")
+        office.set_viewport_size({"width": 850, "height": 650})
+        expect(office.locator(".facts")).to_be_hidden()
+        expect(office.locator(".student-head .bar").first).to_be_visible()
+        office.click("button:has-text('Write a reply')")  # the reply box grows, and his message stays in sight above it
+        words = office.locator(".composer textarea")
+        expect(words).to_have_value(re.compile("₹1,35,000"))
+        expect(office.locator(".timeline .entry").last).to_be_in_viewport(ratio=0.95)
+        words.fill("Message me on 98765 43210")
+        office.click(".composer .send")
+        notice, call = office.locator(".toast-bad").bounding_box(), office.locator(".student-head button:has-text('Call')").bounding_box()
+        self.assertTrue(notice["y"] > call["y"] + call["height"] or notice["x"] > call["x"] + call["width"], "The notice covers the Call button")
+        self.shot(office, "half-screen")
+        office.click(".brief >> text=Details")
+        expect(office.locator(".facts")).to_contain_text("Came through")
+        expect(office.locator(".facts")).to_be_visible()
+        office.keyboard.press("Escape")
+        expect(office.locator(".facts")).to_be_hidden()
+        office.set_viewport_size({"width": 700, "height": 650})  # narrower still: the list steps aside too
+        expect(office.locator(".queue")).to_be_hidden()
+        office.click("text=My list")
+        office.keyboard.press("Escape")
+        expect(office.locator(".queue")).to_be_hidden()
+        office.click("text=My list")
+        office.click(".queue-row:has-text('Aarav')")  # the one already open
+        expect(office.locator(".queue")).to_be_hidden()
+        office.click("text=My list")
+        office.click(".queue-row:has-text('Harpreet')")
+        expect(office.locator(".student-head h1")).to_have_text("Harpreet Gill")
+        expect(office.locator(".queue")).to_be_hidden()
+        phone.set_viewport_size({"width": 430, "height": 700})
+        phone.locator(".pick select").select_option(index=2)
+        expect(phone.locator(".phone header")).to_contain_text("Harpreet Gill")
+
     def test_a_personal_number_cannot_be_sent(self):
         office = self.sign_in("Priya")
         office.fill(".composer textarea", "Message me on 98765 43210")
@@ -368,6 +403,23 @@ class Journeys(unittest.TestCase):
         manager.click("text=Complaint")
         expect(manager.locator(".student-head h1")).to_have_text("Sneha Patil")
         expect(manager.locator(".composer")).to_be_hidden()
+
+    def test_the_demo_starts_again_with_every_screen_open(self):
+        office, meera, phone = self.sign_in("Priya"), self.sign_in("Meera"), self.phone("Aarav Sharma")
+        phone.fill(".write textarea", "Is there wifi in the hostel?")
+        phone.click(".write button")
+        expect(office.locator(".timeline .entry").last).to_contain_text("Is there wifi")
+        meera.click(".rail .me")
+        meera.click("text=Start the demo again")
+        meera.click("dialog button:has-text('Start again')")
+        for page, name in ((meera, "Meera"), (office, "Priya")):  # both go back to the sign-in page by themselves, and both can return
+            page.click(f".demo-people button:has-text('{name}')")
+            expect(page.locator(".rail")).to_be_visible()
+        expect(office.locator(".timeline .entry").last).to_contain_text("hostel compulsory")
+        expect(phone.locator(".chat li").last).to_contain_text("hostel compulsory")
+        phone.fill(".write textarea", "Is there a gym?")
+        phone.click(".write button")
+        expect(office.locator(".timeline .entry").last).to_contain_text("Is there a gym?")
 
     def test_setup_adds_a_person_and_edits_a_fee(self):
         manager = self.sign_in("Meera")

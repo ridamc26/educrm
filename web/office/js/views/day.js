@@ -13,12 +13,12 @@ export function dayView(app, id) {
     const next = data && [...data.desk, ...data.waiting, ...data.due].find((c) => c.id !== page.id);
     return next && { name: next.name, open: () => app.go("day", next.id) };
   } });
-  const root = h("div", { class: "split" }, h("nav", { class: "queue", "aria-label": "My day" }, top, list), page.main, page.side);
+  const root = h("div", { class: "split" }, h("nav", { class: "queue", "aria-label": "My day", onkeydown: (e) => { if (e.key === "Escape") page.drawer(); } }, top, list), page.main, page.side);
   let data = null, order = [];
 
   function row(c, next) {
     const since = c.desk || c.waiting, late = c.waiting && now() - c.waiting > me.response_minutes * 6e4;
-    return h("button", { type: "button", class: `queue-row${c.id === page.id ? " open" : ""}`, data: { id: c.id }, onclick: () => app.go("day", c.id) },
+    return h("button", { type: "button", class: `queue-row${c.id === page.id ? " open" : ""}`, data: { id: c.id }, onclick: () => { page.drawer(); app.go("day", c.id); } },
       icon(c.desk ? "walkin" : c.do === "call" ? "call" : c.channel || { ask: "sms", answer: "alert" }[c.do] || "clock", 19),
       h("span", { class: "name" }, next ? h("span", { class: "mark" }, c.name) : c.name), since && h("span", { class: `wait${late ? " red" : ""}` }, short(now() - since)), h("span", { class: "why" }, c.text));
   }

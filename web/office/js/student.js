@@ -18,13 +18,21 @@ export class StudentPage {
     this.id = null;
     this.drafts = new Map(); // unsent words stay with their student
     this.nextUp = nextUp; // who comes after this student in the queue
-    this.main = h("section", { class: "page", "aria-label": "Student" });
-    this.side = h("aside", { class: "facts", "aria-label": "Details" });
+    this.main = h("section", { class: "page", "aria-label": "Student", onclick: (e) => { if (!e.target.closest(".brief")) this.drawer(); } });
+    this.side = h("aside", { class: "facts", "aria-label": "Details", onkeydown: (e) => { if (e.key === "Escape") this.drawer(); } });
+  }
+
+  // In a narrow window the details and the list step aside. A button opens each one over the page.
+  drawer(name = "") {
+    const frame = this.main.parentElement;
+    for (const one of ["facts", "list"]) frame?.classList.toggle(`show-${one}`, one === name && !frame.classList.contains(`show-${one}`));
+    if (name) $(name === "facts" ? ".facts button" : ".queue button", frame)?.focus();
   }
 
   async open(id, why) {
     if (this.id && this.words) this.drafts.set(this.id, this.words.value);
     this.id = id;
+    this.drawer();
     this.limit = 60;
     this.built = false;
     try {
@@ -71,25 +79,34 @@ export class StudentPage {
     this.head = h("header", { class: "student-head" });
     this.step = h("div", { class: "next" });
     this.list = h("ol", { class: "timeline" });
-    this.scroll = h("div", { class: "scroll", tabindex: "0", "aria-label": "Timeline", onscroll: () => this.dates() }, this.list);
+    this.scroll = h("div", { class: "scroll", tabindex: "0", "aria-label": "Timeline", onscroll: () => this.scrolled() }, this.list);
+    new ResizeObserver(() => this.toEnd()).observe(this.scroll);
     this.box = h("div", { class: "composer" });
     fill(this.main, this.head, this.step, this.scroll, this.box);
     this.channel = null;
     this.template = null;
     this.words = null;
-    this.built = true;
+    this.atEnd = this.built = true;
     this.draw(true);
   }
 
   get may() { return this.me.role !== "manager" && !this.data.student.erased_at; }
 
+  // The newest message stays in view until the reader scrolls away. A window or reply box that changes size also moves the page, and does not count.
+  scrolled() {
+    const { clientHeight, scrollHeight, scrollTop } = this.scroll, size = `${clientHeight} ${scrollHeight}`;
+    if (size === this.size) this.atEnd = scrollHeight - scrollTop - clientHeight < 90;
+    this.size = size;
+    this.dates();
+  }
+  toEnd() { if (this.atEnd) this.scroll.scrollTop = this.scroll.scrollHeight; this.dates(); }
+
   draw(first = false) {
-    const nearEnd = this.scroll.scrollHeight - this.scroll.scrollTop - this.scroll.clientHeight < 90;
     this.drawHead();
     this.drawStep();
     drawTimeline(this.list, this.data, this.me, { reply: this.may ? (e) => { this.pick(this.data.channels.find((c) => c.id === e.channel && c.ready) ? e.channel : this.channel); this.words?.focus(); } : null,
       earlier: async () => { const from = this.scroll.scrollHeight; this.limit += 100; await this.refresh(); this.scroll.scrollTop = this.scroll.scrollHeight - from; } });
-    requestAnimationFrame(() => { if (first || nearEnd) this.scroll.scrollTop = this.scroll.scrollHeight; this.dates(); });
+    requestAnimationFrame(() => this.toEnd());
     this.drawFacts();
     if (this.may) this.drawBox(first); else fill(this.box);
     this.box.hidden = !this.may;
@@ -105,6 +122,7 @@ export class StudentPage {
         h("button", { type: "button", title: "Video call", disabled: !this.data.rule.open, onclick: (e) => this.video(e.currentTarget) }, icon("video"), "Video"),
         h("button", { type: "button", class: "square", "aria-label": "More actions", onclick: (e) => this.more(e.currentTarget) }, icon("more"))),
       this.me.role === "manager" && h("div", { class: "row" }, h("button", { type: "button", class: "square", "aria-label": "More actions", onclick: (e) => this.more(e.currentTarget) }, icon("more"))),
+      h("div", { class: "brief" }, this.nextUp && h("button", { type: "button", class: "link to-list", onclick: () => this.drawer("list") }, "My list"), this.contacts(), h("button", { type: "button", class: "link", onclick: () => this.drawer("facts") }, "Details")),
       h("ol", { class: "stages", "aria-label": "Stage" }, stages.map(([key, name], i) => h("li", { class: i < here ? "done" : i === here ? "here" : "" },
         h("button", { type: "button", disabled: !this.may || i === here, "aria-current": i === here ? "step" : null, title: this.may ? `Move to ${name}` : name, onclick: () => this.move(key) }, name)))));
   }
@@ -118,13 +136,15 @@ export class StudentPage {
       after && h("button", { type: "button", title: "Next student (N)", onclick: after.open }, `Next: ${after.name}`));
   }
 
+  contacts() { return h("ul", { class: "contacts" }, this.data.contacts.map((c) => h("li", {}, icon(c.kind === "email" ? "email" : c.kind === "whatsapp" ? "whatsapp" : "phone", 18), bar(c), LABEL[c.label] && h("small", {}, LABEL[c.label])))); }
+
   // ---- details -----------------------------------------------------------------------
   drawFacts() {
-    const { student: s, contacts, consent, rule } = this.data, may = this.may;
+    const { student: s, consent, rule } = this.data, may = this.may;
     const row = (name, ...value) => [h("dt", {}, name), h("dd", {}, value)];
     const agreed = { given: `Yes, ${consent.given_by === "parent" ? "by a parent, " : ""}${consent.at ? day(consent.at) : ""}`, asked: "Asked, no answer yet", refused: "Said no", withdrawn: "Asked us to stop", none: "Not asked yet" }[consent.state];
-    fill(this.side,
-      h("section", {}, h("h3", {}, "Contact"), h("ul", { class: "contacts" }, contacts.map((c) => h("li", {}, icon(c.kind === "email" ? "email" : c.kind === "whatsapp" ? "whatsapp" : "phone", 18), bar(c), LABEL[c.label] && h("small", {}, LABEL[c.label])))),
+    fill(this.side, h("button", { type: "button", class: "quiet square shut", "aria-label": "Close details", onclick: () => this.drawer() }, icon("cross")),
+      h("section", {}, h("h3", {}, "Contact"), this.contacts(),
         h("p", { class: "small" }, "Hidden from everyone. EduCRM dials and sends for you."), may && h("button", { type: "button", class: "link", onclick: () => this.addContact() }, "Add or replace a contact")),
       h("section", {}, h("h3", {}, "Next follow-up"), s.next_at ? h("p", { class: s.next_at < now() ? "red" : "" }, h("b", {}, when(s.next_at)), s.next_note && h("span", { class: "block" }, withBars(s.next_note))) : h("p", { class: "soft" }, "Nothing planned"),
         may && h("button", { type: "button", class: "link", onclick: () => this.plan() }, s.next_at ? "Change" : "Plan one")),
@@ -210,7 +230,7 @@ export class StudentPage {
     this.words.value = "";
     this.template = null;
     this.drafts.delete(id);
-    this.scroll.scrollTop = this.scroll.scrollHeight;
+    this.atEnd = true;
     await this.refresh();
   }
 
@@ -291,4 +311,7 @@ export class StudentPage {
   }
 }
 
-export function holdPhone(me, name = "") { window.open(`${me.public_url}/phone${name ? `#${encodeURIComponent(name)}` : ""}`, "phone", "popup,width=430,height=860"); }
+export function holdPhone(me, name = "") { // at the right edge of the screen, beside this window
+  const { availLeft = 0, availTop = 0, availWidth, availHeight } = screen;
+  window.open(`${me.public_url}/phone${name ? `#${encodeURIComponent(name)}` : ""}`, "phone", `popup,width=390,height=${Math.min(844, availHeight - 40)},left=${availLeft + availWidth - 406},top=${availTop}`);
+}

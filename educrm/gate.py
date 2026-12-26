@@ -19,6 +19,7 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
@@ -116,25 +117,21 @@ class Gate:
         self._used: dict[str, int] = {}
         self._quiet: dict[tuple, int] = {}
         self._lock = threading.Lock()
-        self._networks: list[tuple] | None = None
 
     # ---- 1. network -----------------------------------------------------
 
     def office_network(self, ip: str) -> str | None:
-        """Name of the office network this address belongs to, or None."""
-        if self._networks is None:
-            self._networks = [
-                (ipaddress.ip_network(r["cidr"]), r["label"]) for r in self.db.all("SELECT cidr, label FROM networks")
-            ]
+        """Name of the office network this address belongs to, or None. The list is read each time, so a change counts at once."""
         try:
             address = ipaddress.ip_address(ip)
         except ValueError:
             return None
         if getattr(address, "ipv4_mapped", None):
             address = address.ipv4_mapped
-        for network, label in self._networks:
+        for row in self.db.all("SELECT cidr, label FROM networks"):
+            network = _network(row["cidr"])
             if address.version == network.version and address in network:
-                return label
+                return row["label"]
         return None
 
     def add_network(self, cidr: str, label: str, by: Person | None = None) -> int:
@@ -147,7 +144,6 @@ class Gate:
         if self.db.one("SELECT 1 FROM networks WHERE cidr=?", str(network)):
             raise Refused("BAD_INPUT", "That network is already on the list.")
         row = self.db.run("INSERT INTO networks(cidr,label,added_at) VALUES(?,?,?)", str(network), label.strip() or "Office", now())
-        self._networks = None
         self.log.write("network.added", **(by.who if by else {}), network=str(network))
         return row
 
@@ -159,7 +155,6 @@ class Gate:
         if not any(_contains(cidr, by.ip) for cidr in remaining):
             raise Refused("BAD_INPUT", "You are connected through this network. Removing it would lock you out.")
         self.db.run("DELETE FROM networks WHERE id=?", network_id)
-        self._networks = None
         self.log.write("network.removed", **by.who, network=row["cidr"])
 
     # ---- 2. device ------------------------------------------------------
@@ -428,9 +423,17 @@ class Gate:
             self._used = {k: v for k, v in self._used.items() if v > t}
             self._quiet = {k: v for k, v in self._quiet.items() if v > t}
 
+    def forget(self) -> None:
+        """Demo only: after fresh data, the next refusal is logged even if the same one was just seen."""
+        with self._lock:
+            self._quiet.clear()
+
+
+_network = lru_cache(maxsize=256)(ipaddress.ip_network)
+
 
 def _contains(cidr: str, ip: str) -> bool:
-    network, address = ipaddress.ip_network(cidr), ipaddress.ip_address(ip)
+    network, address = _network(cidr), ipaddress.ip_address(ip)
     if getattr(address, "ipv4_mapped", None):
         address = address.ipv4_mapped
     return address.version == network.version and address in network

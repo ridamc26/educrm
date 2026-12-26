@@ -714,12 +714,11 @@ class OfficeApi:
 
     def reset_demo(self, me: Person, _: dict) -> dict:
         from .seed import seed
+        made = seed(self.crm)
         with self._lock:
             self._listed.clear()
             self._totals.clear()
-        self.gw._calls.clear()
-        self.gw._rooms.clear()
-        return seed(self.crm)
+        return made
 
 
 # (method, path, roles, function name). The door refuses anything that is not on this list.

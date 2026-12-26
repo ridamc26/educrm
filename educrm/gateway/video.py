@@ -28,6 +28,10 @@ class Video(Calls):
         super().__init__(*args, **kwargs)
         self._rooms: dict[int, Room] = {}
 
+    def forget(self) -> None:
+        super().forget()
+        self._rooms.clear()
+
     def invite(self, student_id: int, staff: Person, channel: str) -> int:
         """Send the student a private video link and open the room."""
         rule = self.leads.contact_rule(student_id)

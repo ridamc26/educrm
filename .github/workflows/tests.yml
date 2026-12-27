@@ -1,5 +1,6 @@
-# Runs every test after every push: the server tests on Linux and Windows, calls through a real
-# Asterisk phone server on Linux, and whole journeys in Chrome on Linux and Microsoft Edge on Windows.
+# Runs every test after every push: the server tests on Linux and Windows, calls through a real Asterisk
+# phone server and email through a real Postfix and Dovecot mail server on Linux, and whole journeys in
+# Chrome on Linux and Microsoft Edge on Windows.
 name: Tests
 on: [push, workflow_dispatch]
 permissions:
@@ -12,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]  # 24.04 has Dovecot 2.3, which the mail test is written for
         python: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v5
@@ -21,15 +22,18 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Install the Asterisk phone server for the call tests
+      - name: Install a phone server and a mail server
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends asterisk
-          sudo systemctl stop asterisk || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends asterisk postfix dovecot-imapd dovecot-lmtpd
+          sudo systemctl stop asterisk postfix dovecot || true
       - run: python -W ignore -m unittest discover -s tests -t . -v
         env:
           EDUCRM_NEEDS_ASTERISK: ${{ runner.os == 'Linux' && '1' || '' }}  # on Linux a missing phone server is a failure, not a skipped test
+      - name: Email through the mail server, which only root may start
+        if: runner.os == 'Linux'
+        run: sudo env "PATH=$PATH" EDUCRM_NEEDS_MAIL=1 python -W ignore -m unittest tests.test_mail -v
   journeys:
     name: Journeys in ${{ matrix.browser }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -50,3 +54,37 @@ jobs:
       - run: python -W ignore -m unittest tests.browser.test_journeys -v
         env:
           EDUCRM_BROWSER: ${{ matrix.browser }}
+  engines:
+    name: Online demo in ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]  # webkit is the engine of Safari
+    env:
+      PYODIDE: 314.0.8
+      PYODIDE_SHA256: ce4ac9b450c22b1cee278ddda7c12ee5b83acb1f967d0675fff189be6739e574
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Fetch Python for browsers, and check that it is the version we tested
+        run: |
+          curl -fsSL --retry 3 -o /tmp/pyodide.tar.bz2 "https://github.com/pyodide/pyodide/releases/download/$PYODIDE/pyodide-$PYODIDE.tar.bz2"
+          echo "$PYODIDE_SHA256  /tmp/pyodide.tar.bz2" | sha256sum --check
+          tar -xjf /tmp/pyodide.tar.bz2 -C /tmp
+          mkdir /tmp/python
+          cd /tmp/pyodide
+          mv pyodide.mjs pyodide.asm.mjs pyodide.asm.wasm python_stdlib.zip pyodide-lock.json /tmp/python
+          mv anyio-*.whl cffi-*.whl cryptography-*.whl pycparser-*.whl six-*.whl sniffio-*.whl starlette-*.whl typing_extensions-*.whl /tmp/python
+      - run: python -m online_demo.build --python /tmp/python --out /tmp/site
+      - run: |
+          python -m pip install -q -r requirements.txt playwright
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: python -W ignore -m unittest -k guide -k real_phone tests.browser.test_online_demo -v
+        env:
+          EDUCRM_ONLINE_DEMO: /tmp/site
+          EDUCRM_ENGINE: ${{ matrix.engine }}

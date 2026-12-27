@@ -55,6 +55,7 @@ service lmtp {{
 """
 POSTFIX = """
 compatibility_level = 3.6
+maillog_file = {dir}/postfix.log
 queue_directory = {dir}/queue
 data_directory = {dir}/data
 command_directory = /usr/sbin
@@ -97,7 +98,7 @@ def wait_for(check, seconds=20):
 class MailServerTests(OfficeTest):
     @classmethod
     def setUpClass(cls):
-        cls.home = Path(tempfile.mkdtemp(prefix="educrm-mail-"))
+        cls.home = Path(tempfile.mkdtemp(prefix="educrm-mail-", dir="/var/tmp"))
         cls.home.chmod(0o755)
         cls.smtp, cls.imap, cls.lmtp = ports(3)
         for name in ("mail", "queue", "data", "postfix"):
@@ -115,7 +116,9 @@ class MailServerTests(OfficeTest):
         def answers(port):
             with socket.socket() as s:
                 return s.connect_ex(("127.0.0.1", port)) == 0
-        assert wait_for(lambda: answers(cls.smtp) and answers(cls.imap) and answers(cls.lmtp)), "The mail server did not start"
+        if not wait_for(lambda: all(map(answers, (cls.smtp, cls.imap, cls.lmtp)))):
+            logs = [f"{name}:\n{(cls.home / name).read_text()[-1500:]}" for name in ("dovecot.log", "postfix.log") if (cls.home / name).exists()]
+            raise AssertionError(f"The mail server did not start. Ports: {[answers(p) for p in (cls.smtp, cls.imap, cls.lmtp)]}. Dovecot: {cls.dovecot.poll()}.\n" + "\n".join(logs))
 
     @classmethod
     def tearDownClass(cls):

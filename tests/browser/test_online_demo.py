@@ -2,6 +2,8 @@
 
 Needs Playwright and a built demo (see online_demo/build.py):
     EDUCRM_ONLINE_DEMO=site python -m unittest tests.browser.test_online_demo
+EDUCRM_ENGINE=firefox or webkit follows the guide in Firefox or in the engine of Safari:
+    python -m unittest tests.browser.test_online_demo.OnlineDemo.test_the_guide_from_start_to_finish
 """
 import functools
 import http.server
@@ -72,8 +74,8 @@ class OnlineDemo(unittest.TestCase):
         threading.Thread(target=cls.host.serve_forever, daemon=True).start()
         cls.address = f"http://localhost:{cls.host.server_port}/educrm/"
         cls.play = sync_playwright().start()
-        chrome = shutil.which("google-chrome") or shutil.which("chrome")
-        cls.browser = cls.play.chromium.launch(args=ARGS, **({"executable_path": chrome} if chrome else {}))
+        engine, chrome = os.environ.get("EDUCRM_ENGINE"), shutil.which("google-chrome") or shutil.which("chrome")
+        cls.browser = getattr(cls.play, engine).launch() if engine else cls.play.chromium.launch(args=ARGS, **({"executable_path": chrome} if chrome else {}))
 
     @classmethod
     def tearDownClass(cls):

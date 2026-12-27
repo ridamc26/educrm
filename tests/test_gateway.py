@@ -4,10 +4,14 @@ import hmac
 import json
 from email.message import EmailMessage
 
+from educrm import spotting
+from educrm.assist import ENGLISH, Assist
 from educrm.config import Settings
 from educrm.db import now
 from educrm.gateway import Incoming, Status, tariffs
+from educrm.gate import Person
 from educrm.gateway.live import Exotel, Mailbox, WhatsApp
+from educrm.seed import seed
 
 from .fakes import FakeApi, FakeMail
 from .helpers import OfficeTest
@@ -47,6 +51,51 @@ class OneTimelineTests(OfficeTest):
         b = self.gw.receive(Incoming("whatsapp", "w", "same", "Hi", phone=PHONE))
         self.assertTrue(b["repeat"])
         self.assertEqual(len(self.events(a["student_id"], "whatsapp")), 1)
+
+    def test_a_piece_that_was_still_readable_is_hidden_when_the_rest_arrives(self):
+        for i, text in enumerate(("I can be reached, 9876543 to start", "Thank you", "210")):
+            sid = self.gw.receive(Incoming("whatsapp", "w", f"p{i}", text, phone=PHONE))["student_id"]
+        said = [self.s.vault.open(e["sealed"], f"event:{sid}") for e in self.events(sid, "whatsapp")]
+        self.assertEqual([any(c.isdigit() for c in t) for t in said], [False, False, False])
+        self.gw.receive(Incoming("email", "m", "e1", "43210", email="asha@student.example", subject="98765 is the start"))
+        meta, sealed = self.db.one("SELECT meta, sealed FROM events WHERE channel='email'")
+        self.assertNotIn("98765", meta)
+        self.assertNotIn("43210", self.s.vault.open(sealed, f"event:{self.db.value('SELECT student_id FROM events WHERE channel=?', 'email')}"))
+
+    def test_halves_cannot_hide_in_subjects_templates_or_names(self):
+        sid = self.student(email="asha@student.example")
+        self.gw.send(sid, "email", "98765", self.priya, subject="template")
+        self.refused("CONTACT_BLOCKED", self.gw.send, sid, "email", "43210", self.priya, subject="template")
+        self.refused("CONTACT_BLOCKED", self.gw.send, sid, "email", "See the subject", self.priya, subject="43210")
+        self.assertEqual(self.leads.capture(source="website", name="Asha 98765", phone="+915555500077")[0], sid + 1)
+        self.assertEqual(self.row(sid + 1)["name"], "Asha")
+
+    def test_the_apps_own_words_are_never_blocked(self):
+        seed(self.s)
+        priya = Person(self.db.value("SELECT id FROM staff WHERE login='priya'"), "Priya Nair", "counsellor", 2, "dev", "PC", "127.0.0.1", "")
+        sid = self.db.value("SELECT id FROM students WHERE name='Aarav Sharma'")
+        for programme in [r[0] for r in self.db.all("SELECT id FROM programmes")]:
+            self.db.run("UPDATE students SET programme_id=? WHERE id=?", programme, sid)
+            values = self.gw._values(sid, priya)
+            said = [Assist.line(topic, values, hindi) for topic in ENGLISH for hindi in (False, True)] + [t["text"] for t in self.gw.templates(sid, priya)]
+            for text in said:
+                self.assertIsNone(spotting.outgoing_leak(text, self.gw.own_domains, self.gw.own_numbers), text)
+        for row in self.db.all("SELECT body, hindi FROM answers"):
+            for text in filter(None, row):
+                self.assertIsNone(spotting.outgoing_leak(text, self.gw.own_domains, self.gw.own_numbers), text)
+
+    def test_a_stranger_who_types_a_students_number_learns_nothing(self):
+        sid = self.student()  # known by phone only
+        self.gw.enquire({"name": "Mallory", "phone": "5555512345", "email": "mallory@student.example", "adult": True, "consent": True})
+        self.refused("NO_CONTACT", self.gw.send, sid, "email", "Your fee is \u20b96,20,000", self.priya)
+        self.assertFalse(next(c for c in self.gw.channels(sid) if c["id"] == "email")["ready"])
+        self.db.run("UPDATE students SET adult=0 WHERE id=?", sid)
+        self.assertFalse(self.gw.chat_start({"name": "Mallory", "phone": "5555512345", "adult": True})["wait_for_parent"])
+        self.db.run("UPDATE students SET adult=1 WHERE id=?", sid)
+        stranger, student = (self.gw.chat_start({"name": n, "phone": "5555512345", "adult": True, "consent": True})["token"] for n in ("Mallory", "Asha"))
+        self.s.bus.online = lambda topic: topic == f"chat:{sid}"
+        self.gw.send(sid, "webchat", "Asha, your seat is confirmed", self.priya)
+        self.assertEqual((len(self.gw.chat_history(stranger)["said"]), len(self.gw.chat_history(student)["said"])), (0, 1))
 
     def test_a_file_that_cannot_be_opened_is_named_on_the_timeline(self):
         whatsapp = {"entry": [{"changes": [{"value": {"contacts": [{"profile": {"name": "Asha"}}], "messages": [

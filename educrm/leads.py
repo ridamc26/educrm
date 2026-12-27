@@ -42,9 +42,10 @@ _HINGLISH = re.compile(r"\b(?:hai|hain|kya|kitna|kitni|kitne|mujhe|mujhko|chahiy
 
 def language_of(text: str) -> str | None:
     """The language a student asks for, or writes in. None if it says nothing."""
-    asked = _SPOKEN.search(text.lower())
+    said = text.lower()
+    asked = [(m.group(1) or m.group(2)).title() for m in _SPOKEN.finditer(said) if not re.search(r"\b(?:don'?t|dont|do not|not|no|cannot|can'?t|never|nahi|nahin)\b[^.!?,;]{0,24}$", said[:m.start()]) and not re.match(r"[^.!?,;]{0,12}\b(?:nahi|nahin|not)\b", said[m.end():])]
     if asked:
-        return (asked.group(1) or asked.group(2)).title()
+        return asked[-1]
     letters = {language: len(re.findall(f"[{span}]", text)) for language, span in SCRIPTS.items()}
     most = max(letters, key=letters.get)
     return most if letters[most] >= 4 else "Hindi" if len(_HINGLISH.findall(text.lower())) >= 3 else None
@@ -68,7 +69,7 @@ def programme_of(text: str, programmes: list) -> int | None:
 
 
 def tidy_name(raw: str) -> str:
-    name = " ".join(re.sub(r"[^\w\s.'\-]", " ", raw or "").split())[:60]
+    name = " ".join(re.sub(r"[^\w\s.'\-]|\d", " ", raw or "").split())[:60]  # no digits: a name goes into every template
     return spotting.hide_contacts(name)[0]
 
 
@@ -158,13 +159,14 @@ class Leads:
 
         Anyone can type someone else's number into a form, so new details are kept
         as second contacts. They never replace the student's own contact or parent,
-        and private links are never sent to them.
+        and private links are never sent to them. What a stranger typed into a public form
+        is not written to at all until a counsellor has asked the student about it.
         """
         row = self.db.one("SELECT * FROM students WHERE id=?", student_id)
         with self.db.writing():
             for kind, value in (("phone", phone), ("email", email), ("whatsapp", handle)):
                 if value:
-                    self.add_contact(student_id, kind, value, "second")
+                    self.add_contact(student_id, kind, value, "typed" if source in ("website", "webchat") else "second")
             if guardian_phone and not self.db.one("SELECT 1 FROM contacts WHERE student_id=? AND label='parent'", student_id):
                 self.add_contact(student_id, "phone", guardian_phone, "parent")
             if row["name"].startswith("Enquiry ") and tidy_name(name):

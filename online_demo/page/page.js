@@ -117,16 +117,17 @@ async function real() {
   if (oneAtATime()) show("phone");
   if (card) return;
   const place = h("div", { class: "code" }, h("p", {}, "Making a code")), said = h("p", { class: "said", role: "status" }), copy = h("button", { type: "button", hidden: true, onclick: async () => { await navigator.clipboard.writeText(phones.address); fill(copy, "Copied"); } }, "Copy the link");
+  const stop = h("button", { type: "button", hidden: true, onclick: () => { phones.stop(); phones = null; card.remove(); card = null; } }, "Disconnect all phones");
   const draw = () => fill(said, phones?.count ? `${phones.count === 1 ? "1 phone has" : `${phones.count} phones have`} joined` : "Waiting for a phone");
   card = h("div", { class: "share" }, h("h2", {}, "Use a real phone"), h("p", {}, "Point a phone's camera at this code. It becomes a student's phone, and what you send arrives here."), place, said,
-    h("div", { class: "row" }, copy, h("button", { type: "button", onclick: () => { card.remove(); card = null; } }, "Back to the phone here")),
+    h("div", { class: "row" }, copy, stop, h("button", { type: "button", onclick: () => { card.remove(); card = null; } }, "Back to the phone here")),
     h("p", { class: "soft" }, "Messages cross a public relay, sealed with a key that only this code holds. A joined phone can do what a student can. It cannot open the office screens."));
   $("aside").append(card);
   try {
     if (!phones) { const made = new Phones(ask, () => draw()); await made.open(); phones = made; }
     const code = h("button", { type: "button", title: "Show it larger", onclick: () => large() }, drawing(phones.address, "The code to scan"));
     fill(place, code);
-    copy.hidden = false;
+    copy.hidden = stop.hidden = false;
     draw();
   } catch { fill(place, h("p", {}, "This network does not let the demo make a code. Use the phone here instead.")); }
 }

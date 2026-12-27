@@ -739,7 +739,7 @@ ROUTES = [
     ("GET", "/api/answers", ALL, "answer_book"), ("POST", "/api/answers", ALL, "add_answer"), ("POST", "/api/answers/{aid:int}", LEADERS, "change_answer"),
     ("POST", "/api/students/{sid:int}/note", (C, L), "note"), ("POST", "/api/students/{sid:int}/move", (C, L), "move"),
     ("POST", "/api/students/{sid:int}/plan", (C, L), "plan"), ("POST", "/api/students/{sid:int}/edit", (C, L), "edit"),
-    ("POST", "/api/students/{sid:int}/consent", (C, L), "ask_consent"), ("POST", "/api/students/{sid:int}/copy", ALL, "send_copy"),
+    ("POST", "/api/students/{sid:int}/consent", (C, L), "ask_consent"), ("POST", "/api/students/{sid:int}/copy", LEADERS, "send_copy"),
     ("POST", "/api/students/{sid:int}/erase", MANAGER, "erase"), ("POST", "/api/students/{sid:int}/check-chat", (C, L), "chat_check"),
     ("POST", "/api/students/{sid:int}/call", (C, L), "dial"), ("POST", "/api/students/{sid:int}/video", (C, L), "invite"),
     ("POST", "/api/students/{sid:int}/meet", (C, L), "meet"), ("POST", "/api/students/assign", LEADERS, "reassign"),

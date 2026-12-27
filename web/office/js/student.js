@@ -7,7 +7,7 @@ import { answerBox, drawGaps } from "./answers.js";
 import { startCall } from "./calls.js";
 import { startVideo } from "./video.js";
 
-const LABEL = { own: "", second: "Second", parent: "Parent's" };
+const LABEL = { own: "", second: "Second", parent: "Parent's", typed: "Typed in a form, not confirmed" };
 const local = (ms) => { const d = new Date(ms - new Date().getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
 
 const promise = (q) => `You also asked: \u201c${q.text}\u201d I will check and tell you ${new Date(now()).getHours() < 16 ? "today" : "tomorrow"}.`;
@@ -317,7 +317,7 @@ export class StudentPage {
     const s = this.data.student, manager = this.me.role === "manager";
     menu(button, [
       !manager && { icon: "clock", text: "Plan a follow-up", act: () => this.plan() }, !manager && { icon: "check", text: "Ask for permission to contact", act: () => this.askConsent() },
-      !s.erased_at && { icon: "out", text: "Send the student a copy of their data", act: async () => { if (await confirmBox("Send a copy of their data?", `${s.name.split(" ")[0]} gets a private link on their own email or phone. It works for 48 hours. Nothing is shown or downloaded here.`, "Send the link")) act(null, () => post(`/api/students/${this.id}/copy`), "Sent to the student."); } },
+      !s.erased_at && this.me.role !== "counsellor" && { icon: "out", text: "Send the student a copy of their data", act: async () => { if (await confirmBox("Send a copy of their data?", `${s.name.split(" ")[0]} gets a private link on their own email or phone. It works for 48 hours. Nothing is shown or downloaded here.`, "Send the link")) act(null, () => post(`/api/students/${this.id}/copy`), "Sent to the student."); } },
       this.me.demo && { icon: "phone", text: "Hold this student's phone (demo)", act: () => holdPhone(this.me, s.name) },
       !manager && s.stage !== "closed" && { icon: "cross", text: "Close: not joining", act: () => this.closeStudent() },
       manager && !s.erased_at && { icon: "cross", danger: true, text: "Erase this student's details", act: async () => { if (await confirmBox("Erase this student?", "Name, contacts and every message are removed for good. The log keeps only that a record existed. This cannot be undone. From 13 May 2027 the DPDP Rules ask you to keep some records for a year, so check with your legal adviser first.", "Erase", { danger: true })) { await act(null, () => post(`/api/students/${this.id}/erase`, { sure: true }), "Erased."); this.refresh(); } } },

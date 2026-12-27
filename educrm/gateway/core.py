@@ -83,11 +83,16 @@ class Core:
         """Black out contact details, except the institute's own."""
         return spotting.hide_contacts(text, self.own_domains, self.own_numbers, before)
 
-    def _lately(self, student_id: int, direction: str, staff_id: int | None = None) -> list[str]:
-        """What was written in the last day, oldest first, for a number that travels in pieces."""
-        rows = self.db.all("SELECT sealed FROM events WHERE student_id=? AND direction=? AND (? IS NULL OR staff_id=?) AND kind IN ('message','enquiry') AND sealed IS NOT NULL AND at>? "
-                           "AND meta NOT LIKE '%\"template\"%' ORDER BY id DESC LIMIT 60", student_id, direction, staff_id, staff_id, now() - DAY)
-        return [self.vault.open(r["sealed"], f"event:{student_id}") for r in reversed(rows)]
+    def _lately(self, student_id: int, direction: str, staff_id: int | None = None) -> list[tuple[int, str]]:
+        """What was written in the last day, oldest first, for a number that travels in pieces. The subject of an email counts too."""
+        rows = self.db.all("SELECT id, sealed, meta FROM events WHERE student_id=? AND direction=? AND (? IS NULL OR staff_id=?) AND kind IN ('message','enquiry') AND sealed IS NOT NULL AND at>? "
+                           "ORDER BY id DESC LIMIT 60", student_id, direction, staff_id, staff_id, now() - DAY)
+        said = []
+        for r in reversed(rows):
+            subject = json.loads(r["meta"]).get("subject")
+            said += [(0, subject)] if subject else []
+            said.append((r["id"], self.vault.open(r["sealed"], f"event:{student_id}")))
+        return said
 
     def provider(self, channel: str, address: str = ""):
         """The live account, or the simulator for synthetic students in a demo."""
@@ -144,7 +149,14 @@ class Core:
             if student_id is None:
                 source = m.channel if m.channel in SOURCES else "website"
                 student_id, created = self.leads.capture(source=source, name=m.name, phone=m.phone, email=m.email, handle=m.handle, assign=False)
-            text = self.hide(text, self._lately(student_id, "in"))[0]
+            lately = [*self._lately(student_id, "in"), *([(0, meta["subject"])] if m.subject else [])]
+            before = [said for _, said in lately]
+            for k, cleaned in spotting.earlier_pieces(text, before, self.own_numbers).items():  # a piece that was still readable
+                if lately[k][0]:
+                    self.db.run("UPDATE events SET sealed=? WHERE id=?", self.vault.seal(cleaned, f"event:{student_id}"), lately[k][0])
+                elif m.subject and k == len(lately) - 1:
+                    meta["subject"] = cleaned
+            text = self.hide(text, before)[0]
             if text and not self.db.value("SELECT owner_id FROM students WHERE id=?", student_id):
                 self.leads.read_first_words(student_id, text)
             saved = sum(self.leads.add_contact(student_id, k, v, "second") for k, v in found)
@@ -208,7 +220,7 @@ class Core:
         return self._deliver(student_id, channel, text, staff=staff, subject=subject, template=template)
 
     def _stop_leaks(self, student_id: int, text: str, staff: Person) -> None:
-        leak = spotting.outgoing_leak(text, self.own_domains, self.own_numbers, self._lately(student_id, "out", staff.id))
+        leak = spotting.outgoing_leak(text, self.own_domains, self.own_numbers, [said for _, said in self._lately(student_id, "out", staff.id)])
         if leak:
             self.log.write("message.blocked", **staff.who, student_id=student_id, found=leak)
             self.gate.alert("CONTACT_BLOCKED", person=staff)
@@ -259,7 +271,7 @@ class Core:
 
     def channels(self, student_id: int) -> list[dict]:
         """What the reply box should offer for this student, cheapest facts included."""
-        have = {r[0] for r in self.db.all("SELECT DISTINCT kind FROM contacts WHERE student_id=? AND label<>'parent'", student_id)}
+        have = {r[0] for r in self.db.all("SELECT DISTINCT kind FROM contacts WHERE student_id=? AND label IN ('own','second')", student_id)}
         window = self._whatsapp_window(student_id)
         used = self._free_replies_used()
         chat = self.chat_open(student_id)

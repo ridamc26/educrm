@@ -197,6 +197,17 @@ class OfficeDoorTests(DoorTests):
             gate.person(token, device(), "10.20.1.50")
         self.assertEqual(r.exception.code, "SIGN_IN")
         self.assertTrue(gate.sign_in("priya", DEMO_PASSWORD, device(), "10.20.1.50")["token"])
+        moved = lambda: db.value("SELECT COUNT(*) FROM alerts WHERE kind='KEY_MOVED' AND device_id=?", pc.id)  # noqa: E731
+        self.assertEqual(moved(), 1, "a manager hears about a new address")
+        for back in ("10.20.1.40", "10.20.1.50"):  # both are known now
+            db.run("UPDATE devices SET last_seen=? WHERE id=?", now() - 3 * 60_000, pc.id)
+            gate.sign_in("priya", DEMO_PASSWORD, device(), back)
+        self.assertEqual(moved(), 1)
+
+    def test_only_a_team_lead_or_manager_sends_a_copy_of_the_data(self):
+        sid = self.sid("Aarav Sharma")
+        self.refused("NOT_ALLOWED", "priya", "POST", f"/api/students/{sid}/copy", {})
+        self.ok("kavita", "POST", f"/api/students/{sid}/copy", {})
 
     def test_a_list_can_come_in_but_not_out(self):
         text = "Name,Mobile,City,Programme,Consent\nNew One,55555 88001,Pune,MBA,yes\nNew Two,55555-88002,Delhi,BBA,no\nBroken,123,,MBA,\nAarav Again,5555501001,,MBA,\n"

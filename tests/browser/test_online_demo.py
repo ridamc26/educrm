@@ -213,6 +213,8 @@ class OnlineDemo(unittest.TestCase):
         for door, method, target in (("office", "POST", "/api/hello"), ("public", "POST", "/api/hello"), ("home", "POST", "/api/hello"), ("home", "GET", "/api/me"), ("public", "GET", "/hooks/whatsapp"), ("public", "POST", "/hooks/sms")):
             self.assertEqual(phone.evaluate(asked, [door, method, target]), 403, (door, method, target))
         self.assertFalse(any(word in relay.seen for word in (b"Rahul", b"43210", b"gym", b"/open/", b"phone-")))
+        page.get_by_role("button", name="Disconnect all phones").click()
+        expect(page.locator(".share")).to_have_count(0)
         page.locator("nav button", has_text="Meera").click()
         meera.locator(".rail a[data-screen=security]").click()
         expect(meera.get_by_text("Someone tried to open EduCRM from outside the office").first).to_be_visible()

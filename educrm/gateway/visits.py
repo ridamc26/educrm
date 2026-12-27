@@ -83,8 +83,7 @@ class Gateway(Video):
         if not created:  # anyone can type someone else's number, so say it is unproven
             self.db.run("UPDATE links SET code_hash='unproven' WHERE token_hash=?", token_hash(token))
         self._arrived(student_id, created, details)
-        rule = self.leads.contact_rule(student_id)
-        return {"token": token, "name": details["name"].split()[0], "wait_for_parent": rule.get("code") == "parent", **self._given_to(student_id)}
+        return {"token": token, "name": details["name"].split()[0], "wait_for_parent": details["adult"] is False, **self._given_to(student_id)}  # says nothing about what we already know
 
     def chat_topic(self, token: str) -> str:
         return f"chat:{self._link(token, 'chat')['student_id']}"
@@ -114,16 +113,16 @@ class Gateway(Video):
         said = []
         for r in rows:
             chat = json.loads(r["meta"]).get("chat")
-            if r["direction"] == "in" and chat != link["token_hash"][:10]:
-                continue
+            if chat != link["token_hash"][:10]:
+                continue  # another chat with the same student, which may be somebody else
             said.append({"id": r["id"], "at": r["at"], "mine": r["direction"] == "in", "kind": r["kind"],
                          "text": self.vault.open(r["sealed"], f"event:{r['student_id']}") if r["sealed"] else "",
                          "by": (self.db.value("SELECT name FROM staff WHERE id=?", r["staff_id"]) or "").split(" ")[0]})
         return {"said": said, "needs_code": bool(link["code_hash"] and link["code_hash"] != "unproven" and not link["checked_at"])}
 
     def chat_link(self, student_id: int):
-        """The visitor's current chat, if they still have it open."""
-        row = self.db.one("SELECT * FROM links WHERE student_id=? AND kind='chat' AND ends_at>? ORDER BY ends_at DESC LIMIT 1", student_id, now())
+        """The visitor's current chat, if they still have it open. One that was confirmed with a code comes before any other."""
+        row = self.db.one("SELECT * FROM links WHERE student_id=? AND kind='chat' AND ends_at>? ORDER BY checked_at IS NOT NULL DESC, ends_at DESC, rowid DESC LIMIT 1", student_id, now())
         return row if row and self.bus.online(f"chat:{student_id}") else None
 
     def chat_open(self, student_id: int) -> bool:

@@ -61,6 +61,7 @@ ALERTS = {
     "DEVICE_NOT_REGISTERED": "Someone tried to sign in on an unregistered computer",
     "OTHER_DEVICE": "A copied sign-in was used on another computer",
     "KEY_COPIED": "One computer's key was used at two addresses. It may have been copied",
+    "KEY_MOVED": "A computer signed in from an address it has not used before",
     "REPLAYED": "A captured request was sent a second time",
     "EXPORT_BLOCKED": "Someone tried to export student data",
     "GUESSING": "Someone tried one phone number after another",
@@ -70,7 +71,7 @@ ALERTS = {
     "CONTACT_BLOCKED": "A counsellor tried to share a personal contact",
     "FORGED_MESSAGE": "A forged message reached the public door",
 }
-ALREADY_RAISED = {"FROZEN", "CONTACT_BLOCKED"}  # these alerts are raised where the act happens
+ALREADY_RAISED = {"FROZEN", "CONTACT_BLOCKED", "KEY_MOVED"}  # these alerts are raised where the act happens
 
 
 class Refused(Exception):
@@ -286,6 +287,8 @@ class Gate:
             self._wrong_password(staff["id"], device_id=device["id"], ip=ip)
         if not staff or not good:
             raise Refused("WRONG_PASSWORD")
+        if device["last_seen"] and _place(device["last_ip"] or ip) != _place(ip) and not self.db.one("SELECT 1 FROM log WHERE device_id=? AND ip=? AND action='signin' LIMIT 1", device["id"], ip):
+            self.alert("KEY_MOVED", ip=ip, device_id=device["id"], staff_id=staff["id"])
         token = secrets.token_urlsafe(32)
         t = now()
         with self.db.writing():

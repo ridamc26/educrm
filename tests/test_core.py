@@ -102,6 +102,18 @@ class ContactTests(unittest.TestCase):
         for text in ("My roll number is 98765 and form number 43210", "Born 1998, passed 2019, rank 45210", "I got 98.76 in CAT and 85000 in pay", "Pin code 731123, marks 9123", "The fee is 6,20,000 and hostel 1,35,000"):
             self.assertEqual(spotting.hide_contacts(text), (text, []))
 
+    def test_tricks_a_counsellor_might_try_are_stopped(self):
+        for text, before in (("My number ends with 43210 and starts with 98765", ()), ("98,765 43,210", ()), ("id 98765 code 43210", ()), ("10", ["98765432"]), ("210", ["Hello", "9876543"]), ("My number is 98765", ()),
+                             ("ombattu entu elu aaru aidu nalku mooru eradu ondu sonne", ()), ("insta priya_nair", ())):
+            self.assertIsNotNone(spotting.outgoing_leak(text, set(), set(), before), text)
+
+    def test_ordinary_sentences_are_left_alone(self):
+        for text in ("I study at Jadavpur. In 12th I got 88%", "The fee is 84750 per semester and the hostel is 62350 a year.", "I live in Chennai 600042 and scored 1145 in 12th.", "M.Com fee is 1,60,000 a year", "B.Com Honours needs 55% in class 12.",
+                     "I got 9876 rank in JEE and 543 in BITSAT", "Slots are at 9, 10, 11, 12, 2, 3 and 4", "Classes start on 19 July 2027 at 9:30 am in room 204", "We have 180 seats and 9876 applied last year"):
+            self.assertIsNone(spotting.outgoing_leak(text, set(), set()), text)
+            if "Slots" not in text:
+                self.assertEqual(spotting.hide_contacts(text), (text, []))
+
     def test_a_number_said_in_pairs_is_hidden_and_stopped(self):
         for text in ("my number is ninety eight seventy six five four three two one zero", "Ninety-eight, seventy-six, fifty-four, thirty-two, ten", "98 seventy six 54 thirty two 10", "nine eight oh five four three two one double zero",
                      "atthanve chhihattar chauvan battis das", "\u0905\u091f\u094d\u0920\u093e\u0928\u0935\u0947 \u091b\u093f\u0939\u0924\u094d\u0924\u0930 \u091a\u094c\u0935\u0928 \u092c\u0924\u094d\u0924\u0940\u0938 \u0926\u0938"):

@@ -112,10 +112,10 @@ The break-in test runs twenty attacks. Eighteen send real requests to the runnin
 
 Run `sh start.sh` once first: it makes the `.venv` folder. On Windows, write `.venv\Scripts\python` instead of `.venv/bin/python`, here and below.
 
-- **180 server tests** cover the vault, log, network and computer checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment.
+- **187 server tests** cover the vault, log, network and computer checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment.
 - **21 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background.
 - **4 online demo tests** follow the guide, and join with a second browser as the phone, before each new version is published.
-- **After every change, GitHub** runs all 180 server tests on Linux, with a real Asterisk phone server, and 171 of them on Windows. The browser journeys run in Chrome on Linux and in Microsoft Edge on Windows.
+- **After every change, GitHub** runs all 187 server tests on Linux, with a real Asterisk phone server, and 178 of them on Windows. The browser journeys run in Chrome on Linux and in Microsoft Edge on Windows.
 - **Reading questions** is tested on more than 770 invented messages, each labelled with what it asks (`tests/questions.txt`). The word lists were tuned on them, so new wording will sometimes be misread.
 - **Phone calls** run through a real [Asterisk](https://www.asterisk.org) server in both directions. These tests are skipped if Asterisk is not installed.
 - **Load and age:** `tools/load_test.py` and `tools/year_test.py` produce the figures in the cost sheet.

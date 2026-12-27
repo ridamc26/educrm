@@ -79,7 +79,7 @@ class AssignmentTests(OfficeTest):
         for pid, name, level in ((11, "BCA", "Undergraduate"), (12, "B.Com Honours", "Undergraduate")):
             self.db.run("INSERT INTO programmes(id,name,level,duration,fee,hostel,deadline,starts,eligibility,scholarship) VALUES(?,?,?,'3 years',1,1,'2027-01-15','2027-07-19','','')", pid, name, level)
         for i, (text, programme, language) in enumerate((("Hi, I want MBA details. Mujhe Hindi me batao", "MBA", "Hindi"), ("B.Com ki fees kitni hai aur last date kab hai", "B.Com Honours", "Hindi"), ("एमबीए की फीस कितनी है", "MBA", "Hindi"),
-                                                          ("I did BBA and want an MBA", None, "English"), ("Please call me in Tamil about BCA", "BCA", "Tamil"), ("Hello", None, "English"))):
+                                                          ("I did BBA and want an MBA", None, "English"), ("Please call me in Tamil about BCA", "BCA", "Tamil"), ("I don't know Hindi, please reply in English", None, "English"), ("Hello", None, "English"))):
             sid = self.gw.receive(Incoming("whatsapp", "outside", f"first{i}", phone=f"+9155555990{i:02d}", text=text))["student_id"]
             row = self.db.one("SELECT s.language, p.name FROM students s LEFT JOIN programmes p ON p.id=s.programme_id WHERE s.id=?", sid)
             self.assertEqual((row["name"], row["language"]), (programme, language), text)

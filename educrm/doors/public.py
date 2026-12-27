@@ -273,6 +273,8 @@ def _phone_routes(crm, handler, page) -> list[Route]:
 
     def call(data: dict) -> dict:
         who, step = person(data.get("phone", "")), data.get("step")
+        if step == "dial" and sum(1 for c in list(gw._calls.values()) if c.direction == "in" and not c.answered_at) > 2:
+            raise Refused("TRY_LATER", "The line is busy. Try again in a minute.", 429)
         if step == "dial":
             post_hook({"path": "/hooks/call", "query": {"key": crm.settings.exotel_hook_secret}, "fields": {"CallSid": f"sim-{time.time_ns()}", "CallFrom": who["phone"]}})
         else:

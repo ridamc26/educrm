@@ -1,10 +1,10 @@
-EduCRM. Counsellors reach every student, and nobody sees a phone number.
+EduCRM. Counsellors reach every student, and staff never see a saved number.
 How EduCRM answers the five things the case scores: data security, channels, UI, ease of use and cost per user.
 One program in the office, with two separate doors: a public door for students and an office door for staff.
-A student's number never reaches a screen. Five checks run on every request.
-Twenty real attacks, twenty stopped.
-Seven channels land on one timeline.
-Drafts never guess: they name the open question.
+A saved number never reaches a screen. Four checks run on every request: network, computer, sign-in and role.
+Twenty attacks, twenty stopped, and what to do if an office computer is stolen.
+Seven channels land on one timeline, and your own phone can join the live link.
+Drafts name open questions, and a person checks each one.
 Everyone sees the next step for their role: counsellor, team lead and manager.
-₹15.28 a seat each month at 50 seats, less as the office grows.
-What is proven, and what comes next before real students use it.
+₹7.69 a seat a month at 50 seats on a PC the office already has, ₹15.28 with a refurbished server.
+What is proven, what comes next before real students use it, and what it was made with.

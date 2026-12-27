@@ -110,14 +110,15 @@ class MailServerTests(OfficeTest):
         master = Path("/usr/share/postfix/master.cf.dist")
         services = re.sub(r"^smtp(\s+inet\s)", rf"127.0.0.1:{cls.smtp}\1", (master if master.exists() else Path("/etc/postfix/master.cf")).read_text(), count=1, flags=re.M)
         (cls.home / "postfix" / "master.cf").write_text(re.sub(r"^(\S+\s+(?:inet|unix|fifo|pass)\s+\S+\s+\S+\s+)[y-](\s)", r"\1n\2", services, flags=re.M))  # nothing runs in a changed root
-        cls.dovecot = subprocess.Popen(["dovecot", "-F", "-c", str(cls.home / "dovecot.conf")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with open(cls.home / "dovecot.out", "wb") as out:
+            cls.dovecot = subprocess.Popen(["dovecot", "-F", "-c", str(cls.home / "dovecot.conf")], stdout=out, stderr=out)
         subprocess.run(["postfix", "-c", str(cls.home / "postfix"), "start"], check=True, capture_output=True, timeout=60)
 
         def answers(port):
             with socket.socket() as s:
                 return s.connect_ex(("127.0.0.1", port)) == 0
         if not wait_for(lambda: all(map(answers, (cls.smtp, cls.imap, cls.lmtp)))):
-            logs = [f"{name}:\n{(cls.home / name).read_text()[-1500:]}" for name in ("dovecot.log", "postfix.log") if (cls.home / name).exists()]
+            logs = [f"{name}:\n{(cls.home / name).read_text()[-900:]}" for name in ("dovecot.out", "dovecot.log", "postfix.log") if (cls.home / name).exists()]
             raise AssertionError(f"The mail server did not start. Ports: {[answers(p) for p in (cls.smtp, cls.imap, cls.lmtp)]}. Dovecot: {cls.dovecot.poll()}.\n" + "\n".join(logs))
 
     @classmethod

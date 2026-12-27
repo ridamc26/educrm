@@ -24,7 +24,7 @@ QUIET = {"SIGN_IN", "LOCKED", "BAD_INPUT", "NOT_FOUND", "REASON_NEEDED"}  # ever
 
 OUTSIDE_PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EduCRM opens only in the office</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1d3a9e;color:#1a2760;font:17px/1.5 system-ui,sans-serif}
-main{background:#fff;width:min(30rem,88vw);padding:2.2rem 2.2rem 2rem 3.4rem;position:relative}main:before{content:"";position:absolute;inset:0 auto 0 2.2rem;border-left:2px solid #e4575c}
+main{box-sizing:border-box;background:#fff;width:min(35.6rem,92vw);padding:2.2rem 2.2rem 2rem 3.4rem;position:relative}main:before{content:"";position:absolute;inset:0 auto 0 2.2rem;border-left:2px solid #e4575c}
 h1{font-size:1.6rem;line-height:1.2;margin:0 0 .7rem}p{margin:.6rem 0}b{font-weight:600}</style>
 <main><h1>EduCRM opens only in the office</h1><p>Student data stays on the office network. You are connecting from <b>%s</b>, which is outside it.</p>
 <p>Come back on an office computer. This attempt was logged and the manager can see it.</p></main></html>"""

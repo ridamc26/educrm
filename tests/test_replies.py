@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from educrm import questions
-from educrm.answers import mentions, stem
+from educrm.answers import SHEET, asked_in, mentions, stem
 from educrm.assist import ENGLISH, HINDI
 from educrm.gateway.calls import RING_SECONDS, SORRY
 from educrm.gateway.messages import Incoming
@@ -32,9 +32,8 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(wrong, [])
 
     def test_every_line_answers_its_own_subject_and_nothing_else(self):
-        for line in questions.LINES:
-            self.assertIn(line, ENGLISH)
-            self.assertIn(line, HINDI)
+        self.assertEqual((set(ENGLISH), set(HINDI)), (SHEET, SHEET))
+        self.assertEqual(set(questions.LINES) - SHEET, {"documents", "loan", "placements"})  # these need an approved answer
         for subject in ("hostel", "fees", "scholarship", "placements", "loan"):
             asked, = questions.read(f"Is there a jacuzzi with the {subject}?")
             self.assertEqual((asked.lines, "jacuzzi" in asked.words), ((), True), subject)
@@ -99,6 +98,17 @@ class DraftTests(OfficeTest):
         question = self.s.assist.open_questions(sid, self.priya)[0]["id"]
         self.s.answers.settle(sid, question)
         self.assertEqual(self.open(sid), [])
+
+    def test_only_approved_words_answer_what_the_sheet_does_not_hold(self):
+        for text, near in (("Which documents do I need?", "documents"), ("Can I get an education loan?", "a loan"), ("What is the average package?", "placements"), ("Will I get my money back?", "fees"), ("Where is the hostel?", "the hostel")):
+            sid = self.ask(text, name=f"Asks {near}")
+            draft = self.s.assist.draft(sid, self.priya)
+            self.assertEqual([(m["text"], m["near"]) for m in draft["missed"]], [(text, near)])
+            self.assertIn("I will check", draft["text"])
+            self.gw.db.run("DELETE FROM contacts WHERE student_id=?", sid)  # the next one writes from the same number
+        self.s.answers.add({"question": "Can I get an education loan?", "body": "Yes, our partner banks can help."}, self.kavita)
+        sid = self.ask("Can I get an education loan?", name="Asks again")
+        self.assertIn("our partner banks can help", self.s.assist.draft(sid, self.priya)["text"])
 
     def test_a_question_waits_for_the_programme(self):
         sid = self.ask("What is the fee?", programme_id=None)

@@ -1,4 +1,5 @@
-# Runs the server tests on Linux and Windows after every push.
+# Runs every test after every push: the server tests on Linux and Windows, calls through a real
+# Asterisk phone server on Linux, and whole journeys in Chrome on Linux and Microsoft Edge on Windows.
 name: Tests
 on: [push, workflow_dispatch]
 permissions:
@@ -20,4 +21,32 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - run: python -m pip install -r requirements.txt
+      - name: Install the Asterisk phone server for the call tests
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends asterisk
+          sudo systemctl stop asterisk || true
       - run: python -W ignore -m unittest discover -s tests -t . -v
+        env:
+          EDUCRM_NEEDS_ASTERISK: ${{ runner.os == 'Linux' && '1' || '' }}  # on Linux a missing phone server is a failure, not a skipped test
+  journeys:
+    name: Journeys in ${{ matrix.browser }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, browser: chrome}
+          - {os: windows-latest, browser: msedge}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: python -m pip install -r requirements.txt playwright
+      - run: python -W ignore -m unittest tests.browser.test_journeys -v
+        env:
+          EDUCRM_BROWSER: ${{ matrix.browser }}

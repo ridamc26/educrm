@@ -46,6 +46,7 @@ MESSAGES = {
     "WRONG_PASSWORD": (401, "That name and password do not match."),
     "TRY_LATER": (429, "Too many wrong passwords. Try again in 5 minutes."),
     "OTHER_DEVICE": (401, "This sign-in belongs to a different computer."),
+    "KEY_COPIED": (403, "This computer's key is in use at another address. If you just changed networks, try again in two minutes."),
     "LOCKED": (423, "Enter your password to continue."),
     "FROZEN": (423, "Your access is paused because many student records were opened quickly. Ask your manager to resume it."),
     "NOT_ALLOWED": (403, "Your role does not include this."),
@@ -59,6 +60,7 @@ ALERTS = {
     "OUTSIDE_OFFICE": "Someone tried to open EduCRM from outside the office",
     "DEVICE_NOT_REGISTERED": "Someone tried to sign in on an unregistered computer",
     "OTHER_DEVICE": "A copied sign-in was used on another computer",
+    "KEY_COPIED": "One computer's key was used at two addresses. It may have been copied",
     "REPLAYED": "A captured request was sent a second time",
     "EXPORT_BLOCKED": "Someone tried to export student data",
     "GUESSING": "Someone tried one phone number after another",
@@ -265,7 +267,16 @@ class Gate:
 
     # ---- 3. session -----------------------------------------------------
 
+    def _one_place(self, device: dict, ip: str) -> bool:
+        """A key in use at one address is refused at any other, since the second one may be a copy. True if it has not moved."""
+        if not device["last_ip"] or not device["last_seen"] or _place(device["last_ip"]) == _place(ip):
+            return True
+        if now() - device["last_seen"] < 2 * MINUTE:
+            raise Refused("KEY_COPIED")
+        return False
+
     def sign_in(self, login: str, password: str, device: dict, ip: str) -> dict:
+        self._one_place(device, ip)
         staff = self.db.one("SELECT * FROM staff WHERE login=? AND active=1", login.strip().lower())
         if staff and staff["retry_at"] > now():
             raise Refused("TRY_LATER")
@@ -308,6 +319,8 @@ class Gate:
             raise Refused("SIGN_IN")
         if row["device_id"] != device["id"]:
             raise Refused("OTHER_DEVICE")
+        if not self._one_place(device, ip):
+            raise Refused("SIGN_IN")  # at a new address, start with the password
         person = Person(row["staff_id"], row["name"], row["role"], row["team_id"], device["id"], device["label"], ip, row["token_hash"])
         locked = row["locked"]
         if not locked and t - row["seen_at"] > self.settings.idle_minutes * MINUTE:
@@ -383,6 +396,13 @@ class Gate:
                 return
         raise Refused("GUESSING")
 
+    def allow_list(self, person: Person, rows: int) -> None:
+        """An imported list could hold a guess in every row, so its rows are counted too."""
+        used = sum(json.loads(r["detail"]).get("rows", 0) for r in self.db.all("SELECT detail FROM log WHERE staff_id=? AND at>? AND action='list.imported'", person.id, now() - 24 * 60 * MINUTE))
+        most = 20_000 if person.role == "manager" else 2_000
+        if used + rows > most:
+            raise Refused("TOO_MANY", f"You can bring in {most:,} students a day. Bring in the rest tomorrow.", 429)
+
     def resume(self, staff_id: int, by: Person) -> None:
         logged = self.db.value("SELECT MAX(at) FROM log WHERE staff_id=?", staff_id) or 0  # counting starts afresh, after everything so far
         self.db.run("UPDATE staff SET frozen=NULL, resumed_at=? WHERE id=?", max(now(), logged + 1), staff_id)
@@ -431,6 +451,12 @@ class Gate:
 
 
 _network = lru_cache(maxsize=256)(ipaddress.ip_network)
+
+
+def _place(ip: str) -> str:
+    """One name for each address: a screen on the server itself may use either of two."""
+    ip = ip.removeprefix("::ffff:")
+    return "127.0.0.1" if ip == "::1" else ip
 
 
 def _contains(cidr: str, ip: str) -> bool:

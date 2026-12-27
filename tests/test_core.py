@@ -91,6 +91,27 @@ class ContactTests(unittest.TestCase):
         for raw in ("", "12345", "1234567890", "620000", "not a number"):
             self.assertIsNone(contacts.normalise_phone(raw), raw)
 
+    def test_a_number_in_pieces_is_hidden_and_stopped(self):
+        for text in ("hi my number is 98765 contact 43210 please", "98765 comes first, and a little later you will see 43210", "nine eight seven six five is half. four three two one zero is the rest",
+                     "987 friends 654 more 3210 less", "\u096f\u096e\u096d\u096c\u096b then a word \u096a\u0969\u0968\u0967\u0966"):
+            clean, _ = spotting.hide_contacts(text)
+            self.assertFalse(any(c.isdigit() for c in clean) or "zero" in clean, clean)
+            self.assertEqual(spotting.outgoing_leak(text, set(), set()), "phone number", text)
+        self.assertNotIn("43210", spotting.hide_contacts("the rest is 43210", before=["it starts 98765", "wait", "one", "two", "three"])[0])
+        self.assertEqual(spotting.outgoing_leak("and then 43210", set(), set(), ["98765", *["Thank you"] * 40]), "phone number")
+        for text in ("My roll number is 98765 and form number 43210", "Born 1998, passed 2019, rank 45210", "I got 98.76 in CAT and 85000 in pay", "Pin code 731123, marks 9123", "The fee is 6,20,000 and hostel 1,35,000"):
+            self.assertEqual(spotting.hide_contacts(text), (text, []))
+
+    def test_a_number_said_in_pairs_is_hidden_and_stopped(self):
+        for text in ("my number is ninety eight seventy six five four three two one zero", "Ninety-eight, seventy-six, fifty-four, thirty-two, ten", "98 seventy six 54 thirty two 10", "nine eight oh five four three two one double zero",
+                     "atthanve chhihattar chauvan battis das", "\u0905\u091f\u094d\u0920\u093e\u0928\u0935\u0947 \u091b\u093f\u0939\u0924\u094d\u0924\u0930 \u091a\u094c\u0935\u0928 \u092c\u0924\u094d\u0924\u0940\u0938 \u0926\u0938"):
+            self.assertIn("\u2022", spotting.hide_contacts(text)[0], text)
+            self.assertEqual(spotting.outgoing_leak(text, set(), set()), "phone number", text)
+        for text in ("I scored ninety eight percent in class ten and eighty five in class twelve", "Rohan Das ke saath baat karni hai, das baje", "The fee is six lakh twenty thousand, hostel one lakh thirty five thousand",
+                     "Twenty one seats are left in section seven, thirty two in section nine", "marks: ninety eight, eighty seven, seventy six, ninety"):
+            self.assertEqual(spotting.hide_contacts(text), (text, []))
+            self.assertIsNone(spotting.outgoing_leak(text, set(), set()), text)
+
     def test_numbers_in_text_are_hidden_however_they_are_written(self):
         for text in ("call 98765 43210", "9 8 7 6 5 4 3 2 1 0", "(+91) 98765.43210", "on 28-12-2026 98765 43210", "wa.me/919876543210"):
             clean, found = spotting.hide_contacts(text)

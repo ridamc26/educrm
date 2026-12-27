@@ -63,6 +63,10 @@ class Outside:
     def add_person(self, phone: str, name: str, about: str, email: str = "", place: int = 0) -> None:
         self._run("INSERT OR REPLACE INTO people(phone,email,name,about,place) VALUES(?,?,?,?,?)", phone, email, name, about, place)
 
+    def meet(self, phone: str, name: str, about: str) -> None:
+        """Someone new wrote to the college. In a demo, their phone can be held too, to see our reply arrive."""
+        self._run("INSERT OR IGNORE INTO people(phone,email,name,about,place) VALUES(?,'',?,?,99)", phone, name, about)
+
     def people(self) -> list[dict]:
         return [dict(r) for r in self._run("SELECT * FROM people ORDER BY place, name")]
 

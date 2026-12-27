@@ -7,11 +7,11 @@ import { act, toast } from "./ui.js";
 
 let room = null;
 
-export async function startVideo(student, channel, name) {
+export async function startVideo(student, channel, name, me) {
   if (room) { toast("Finish the video call you are on first.", { bad: true }); return; }
   const out = await act(null, () => post(`/api/students/${student}/video`, { channel }), "Video link sent.");
   if (!out) return;
-  const mine = await camera("You");
+  const mine = await camera(me);
   const theirs = h("video", { autoplay: true, playsinline: true }), self = h("video", { autoplay: true, playsinline: true, muted: true, class: "self" });
   const status = h("p", { class: "status" }, `Waiting for ${name.split(" ")[0]} to open the link`), time = h("span", { class: "time" });
   const toggle = (kind, icons, text) => h("button", { type: "button", "aria-pressed": "true", onclick: (e) => { const track = mine.stream.getTracks().find((t) => t.kind === kind); if (!track) return; track.enabled = !track.enabled; e.currentTarget.setAttribute("aria-pressed", String(track.enabled)); } }, icon(icons), text);

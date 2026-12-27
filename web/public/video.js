@@ -6,7 +6,7 @@ import { open, token } from "/open.js";
 const page = $("#page");
 const ended = (text) => fill(page, h("div", { class: "letter" }, h("h1", {}, "The call has ended"), h("p", {}, text || "Thank you for talking to us. You can close this page.")));
 async function join(name) {
-  const mine = await camera("You"), theirs = h("video", { autoplay: true, playsinline: true }), self = h("video", { autoplay: true, playsinline: true, muted: true, class: "self" }), status = h("p", { class: "status" }, `Connecting to ${name}`);
+  const mine = await camera("Student"), theirs = h("video", { autoplay: true, playsinline: true }), self = h("video", { autoplay: true, playsinline: true, muted: true, class: "self" }), status = h("p", { class: "status" }, `Connecting to ${name}`);
   const send = (note) => open(`/open/video/${token()}/signal`, note).catch(() => {});
   const toggle = (kind, glyph, text) => h("button", { type: "button", "aria-pressed": "true", onclick: (e) => { const t = mine.stream.getTracks().find((x) => x.kind === kind); if (t) { t.enabled = !t.enabled; e.currentTarget.setAttribute("aria-pressed", String(t.enabled)); } } }, icon(glyph), text);
   const leave = () => { live.close(); link.close(); mine.stream.getTracks().forEach((t) => t.stop()); ended(); };

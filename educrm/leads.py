@@ -32,6 +32,41 @@ NOTICE = "2026-12"  # version of the privacy notice students agree to
 TEST_IDS = 900_000_000  # the break-in test's own records live above this, so they never touch a real one
 
 
+SCRIPTS = {"Hindi": "\u0900-\u097f", "Bengali": "\u0980-\u09ff", "Punjabi": "\u0a00-\u0a7f", "Gujarati": "\u0a80-\u0aff", "Tamil": "\u0b80-\u0bff", "Telugu": "\u0c00-\u0c7f",
+           "Kannada": "\u0c80-\u0cff", "Malayalam": "\u0d00-\u0d7f", "Urdu": "\u0600-\u06ff"}
+HINDI_NAMES = {"एमबीए": "mba", "बीबीए": "bba", "बीसीए": "bca", "बीकॉम": "bcom", "एमकॉम": "mcom"}
+_NAMED = "|".join(x.lower() for x in LANGUAGES)
+_SPOKEN = re.compile(rf"\b(?:in|speak|speaks|know|knows|prefer|only)\s+({_NAMED})\b|\b({_NAMED})\s+(?:me|mein|main|mai|please|pls|speaking|speaker|bolo|baat|alli|lo|la|te)\b")
+_HINGLISH = re.compile(r"\b(?:hai|hain|kya|kitna|kitni|kitne|mujhe|mujhko|chahiye|batao|bataiye|batana|kaise|kaisa|kab|kahan|aur|ke|ki|ka|mein|nahi|karna|hoga|milega|sakta|sakti)\b")
+
+
+def language_of(text: str) -> str | None:
+    """The language a student asks for, or writes in. None if it says nothing."""
+    asked = _SPOKEN.search(text.lower())
+    if asked:
+        return (asked.group(1) or asked.group(2)).title()
+    letters = {language: len(re.findall(f"[{span}]", text)) for language, span in SCRIPTS.items()}
+    most = max(letters, key=letters.get)
+    return most if letters[most] >= 4 else "Hindi" if len(_HINGLISH.findall(text.lower())) >= 3 else None
+
+
+def programme_of(text: str, programmes: list) -> int | None:
+    """The one programme a message names. None if it names several, or none."""
+    text = re.sub("|".join(HINDI_NAMES), lambda m: f" {HINDI_NAMES[m.group()]} ", text.lower())
+    plain = re.sub(r"\b([bm]) (com|ba|ca)\b", r"\1\2", " ".join(re.sub(r"[^\w\s]", "", text).split()))  # "B.Com" and "b com" are "bcom"
+    families: dict[str, list] = {}
+    for p in programmes:
+        first, *rest = re.sub(r"[^\w\s]", "", p["name"].lower()).split()
+        families.setdefault(first, []).append((rest, p["id"]))
+    named = [f for f in families if re.search(rf"\b{re.escape(f)}\b", plain)]
+    if len(named) != 1:
+        return None
+    family = families[named[0]]
+    special = [i for rest, i in family if any(re.search(rf"\b{re.escape(w)}\b", plain) for w in rest)]
+    usual = [i for rest, i in family if not rest] or [i for _, i in family]
+    return special[0] if len(special) == 1 else usual[0] if len(usual) == 1 else None
+
+
 def tidy_name(raw: str) -> str:
     name = " ".join(re.sub(r"[^\w\s.'\-]", " ", raw or "").split())[:60]
     return spotting.hide_contacts(name)[0]
@@ -153,11 +188,21 @@ class Leads:
             programme_id, level, student_id,
         )
 
+    def read_first_words(self, student_id: int, text: str) -> None:
+        """A first message often names the programme and shows the language. Both decide who should answer it."""
+        s = self.db.one("SELECT programme_id, language FROM students WHERE id=?", student_id)
+        programme = None if s["programme_id"] else programme_of(text, self.db.all("SELECT id, name FROM programmes"))
+        if programme:
+            self.set_programme(student_id, programme)
+        language = language_of(text) if s["language"] == "English" else None
+        if language and language != "English":
+            self.db.run("UPDATE students SET language=? WHERE id=?", language, student_id)
+
     # ---- assignment ------------------------------------------------------
 
     def rules(self) -> dict:
         stored = json.loads(self.db.setting("assignment", "{}"))
-        return {"method": "room", "language": True, "pass_minutes": self.settings.pass_minutes, "pass_on": True, "text_back": True, **stored}
+        return {"method": "room", "language": True, "present": True, "pass_minutes": self.settings.pass_minutes, "pass_on": True, "text_back": True, **stored}
 
     def load(self, staff_id: int) -> int:
         return self.db.value(
@@ -178,13 +223,16 @@ class Leads:
             speakers = [p for p in free if student["language"] in json.loads(p["languages"])]
             if speakers:
                 free, why = speakers, [f"speaks {student['language']}"]
+        here = [p for p in free if self.bus.online(f"staff:{p['id']}")]
+        if rules["present"] and here and len(here) < len(free):
+            free, why = here, [*why, "is signed in"]
         if rules["method"] == "turns":
             pick = min(free, key=lambda p: (p["last_assigned"], p["id"]))
             why.append("next in turn")
         else:
             pick = min(free, key=lambda p: (p["open"] / max(p["capacity"], 1), p["last_assigned"], p["id"]))
-            why.append(f"has the most room ({pick['open']} of {pick['capacity']} students)")
-        return pick["id"], f"{pick['name'].split()[0]} " + " and ".join(why)
+            why.append(f"has {'the most room' if len(free) > 1 else 'room'} ({pick['open']} of {pick['capacity']} students)")
+        return pick["id"], f"{pick['name'].split()[0]} " + ", ".join(why[:-1]) + (" and " if why[1:] else "") + why[-1]
 
     def assign(self, student_id: int, to: int | None = None, *, by=None, skip: set[int] = frozenset(), why: str = "") -> int | None:
         if to is None:

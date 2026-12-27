@@ -5,6 +5,7 @@ otherwise. It uses the dial plan from deploy/asterisk/ as it is, with the desk p
 and the telephone company replaced by simple stand-ins inside Asterisk.
 """
 import json
+import os
 import re
 import shutil
 import socket
@@ -47,7 +48,7 @@ def wait_for(check, seconds=12):
     return check()
 
 
-@unittest.skipUnless(BINARY, "Asterisk is not installed")
+@unittest.skipUnless(BINARY or os.environ.get("EDUCRM_NEEDS_ASTERISK"), "Asterisk is not installed")
 class RealAsteriskTests(OfficeTest):
     @classmethod
     def setUpClass(cls):

@@ -86,7 +86,7 @@ LINES = {
     "visit": Line.of(r"\bvisit\w*|\btours?\b|\b(?:come|coming|came|drop in|walk ?ins?|aa sakt\w+)\b|\bsee (?:the |your |my )?(?:campus|college|place|hostel|rooms?)\b|\blook around\b|\bdekhn\w+|\bmeet\b|देखने|मिलने|आ सकत\w*|आएँ|आएं",
                      "around walk* drop* tour see look counsellor* counselor* before after am pm monday tuesday wednesday thursday friday saturday sunday weekend* शनिवार रविवार सोमवार पहले appointment* place person face allowed without book* slot* apply", "when"),
     "hostel": Line.of(r"\bhostel\w*|\baccomm?odation\w*|\blodging\b|\bboarding\b|\bstay\b|\blive\b|\brehne\b|\brahne\b|\bmeals?\b|\bmess\b|\bfood\b|\bkhana\b|हॉस्टल|होस्टल|छात्रावास|रहने|खाना",
-                      f"{PAID} {NEEDED} stay* live living optional without bina outside pg instead place available availab* facilit* suvidha arrangement* option* food khana include* included separate separately alag together day scholar* outstation उपलब्ध सुविधा खाना भोजन मेस शामिल", "where"),
+                      f"{PAID} {NEEDED} stay* live living optional without bina outside pg instead place available availab* facilit* suvidha arrangement* option* food khana include* included separate separately alag together day scholar* outstation उपलब्ध सुविधा खाना भोजन मेस शामिल"),
     "scholarship": Line.of(r"scholarship\w*|\bdiscounts?\b|\bconcessions?\b|\bwaiv\w+|\bfinancial (?:aid|help)\b|\bmoney off\b|\bpercent\w* off\b|\btoppers?\b(?=(?: \w+)* pay\b)|\b(?:fees?|tuition)\b(?=(?: \w+)* (?:kam|less)\b)|\breduc\w+|\blower\w*|\bkam (?:ho|kar)\w*|छात्रवृत्ति|स्कॉलरशिप|छूट|फीस (?:\S+ )?कम",
                            f"{PAID} merit mark marks score* scored percent* percentile* cat mat xat cmat test exam* entrance criteria criterion slab* topper* top bright well good high higher based basis eligib* qualify off less kam reduc* lower* available how अंक अंकों अच्छे प्रतिशत मापदंड पात्रता कैट", "way"),
     "loan": Line.of(r"\bloans?\b|\bbanks?\b|लोन|ऋण|बैंक", f"{PAID} {NEEDED} education educational bank* apply process available facilit* tie ties tieup* ups work partner* paper* document* support* approv* through application* शिक्षा मदद कागज* दस्तावेज* सुविधा", "way"),
@@ -101,8 +101,8 @@ LINES = {
     "eligibility": Line.of(r"\beligib\w+|\bcriteria\b|\bcut ?offs?\b|\bqualif\w+|\brequirements?\b|\bpercent\w*|\bmarks\b|\b(?:cat|xat|mat|cmat)\b|\bwho can apply\b|\bget in\b|\bget admission\b|\b(?:admission|mba|bba|bca|mcom|bcom) mil\w*|\b(?:mba|bba|bca|mcom|bcom) kar sakt\w*|\bmaths?\b|\bstream\b|\bdegree is\b|\bentrance\b|\benough\b|\bexams?\b|\bwith 0\b"
                            r"|\bcan\b(?=(?: \w+)* students?\b)|\bcan i (?:do|take|join) (?:mba|bba|bca|mcom|bcom|\w+ mba|\w+ bba)\b|योग्यता|पात्रता|प्रतिशत|कट ?ऑफ|कैट|अंक|कौन (?:\S+ )?आवेदन|0 (?:\S+ )?(?:प्रवेश|एडमिशन)",
                            f"{NEEDED} score* scored minimum min maximum accept* exam exams test tests apply applying enter without maths math computer chance* after baad बाद न्यूनतम आवेदन गणित परीक्षा", "who"),
-    "fees": Line.of(r"\bfees?\b|\bcost\w*|\bcharges?\b|\bprice\w*|\brates?\b|\btuition\b|\bexpens\w+|\bkharch\w*|\bpais[ae]\b|\bmoney\b|\bpay\b|\bpaying\b|\bspend\b|\bamount\b|\bhow much\b(?! time)|\bkitna\b|फीस|शुल्क|खर्च|पैस[ाे]|कितना",
-                    f"{PAID} structure breakup break high low cheap afford* exact set back years टोटल स्ट्रक्चर"),
+    "fees": Line.of(r"\bfees?\b|\bcost\w*|\bcharges?\b|\bprice\w*|\brates?\b|\btuition\b|\bexpens\w+|\bkharch\w*|\bpais[ae]\b|\bmoney\b|\bpay\b|\bpaying\b|\bspend\b|\bamount\b|\bhow much\b(?! time)|\bset (?:\w+ )?back\b|\bkitna\b|फीस|शुल्क|खर्च|पैस[ाे]|कितना",
+                    f"{PAID} structure breakup break high low cheap afford* exact years टोटल स्ट्रक्चर"),
     "duration": Line.of(r"\bduration\b|\blength\b|\bhow long\b|\bhow many (?:years|semesters)\b|\bkitne saal\b|\b(?:is|are)\b(?=(?: \w+)* (?:one|two|three|four|0) years?\b)|अवधि|कितने (?:साल|वर्ष)", "years total long time वर्ष"),
 }
 

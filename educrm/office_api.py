@@ -122,11 +122,14 @@ class OfficeApi:
     # ---- one student ---------------------------------------------------------------
 
     def open(self, me: Person, body: dict, sid: int) -> dict:
-        """The student's page. Opening it is logged; a manager must say why."""
+        """The student's page. Every opening is logged, and a manager must say why.
+
+        A page that is already open keeps itself up to date (`live`). That adds nothing to the log for ten minutes.
+        """
         s = self._student(me, sid)
-        recent = self.db.one("SELECT 1 FROM log WHERE staff_id=? AND student_id=? AND action='student.viewed' AND at>? LIMIT 1", me.id, sid, now() - 10 * MINUTE)
-        if not recent:
-            why = str(body.get("why", "")).strip()[:80]
+        last = self.db.one("SELECT detail FROM log WHERE staff_id=? AND student_id=? AND action='student.viewed' AND at>? ORDER BY seq DESC LIMIT 1", me.id, sid, now() - 10 * MINUTE)
+        if not last or body.get("live") is not True:
+            why = str(body.get("why", "")).strip()[:80] or (json.loads(last["detail"]).get("why", "") if last else "")
             if me.role == "manager" and not why:
                 raise Refused("REASON_NEEDED", "Say why you need to open this student's record.", 409)
             self.gate.record_view(me, sid, why)
@@ -135,7 +138,9 @@ class OfficeApi:
         events = self.db.all("SELECT * FROM (SELECT * FROM events WHERE student_id=? ORDER BY at DESC, id DESC LIMIT ?) ORDER BY at, id", sid, limit + 1)
         more, events = len(events) > limit, events[-limit:]
         call = self.gw.on_call(me.id)
+        ways = self.db.all("SELECT channel, COUNT(*) AS n FROM events WHERE student_id=? AND channel<>'crm' AND kind NOT IN ('consent','checked') GROUP BY channel ORDER BY n DESC, channel", sid)
         return {
+            "ways": {r["channel"]: r["n"] for r in ways},
             "student": {k: s[k] for k in ("id", "name", "city", "language", "source", "stage", "stage_at", "closed_why", "created_at", "assigned_why", "adult", "guardian",
                                           "next_at", "next_note", "waiting_since", "at_desk_since", "erased_at", "programme_id", "owner_id", "last_in_at")}
             | {"programme": programmes.get(s["programme_id"]), "owner": names.get(s["owner_id"])},
@@ -338,7 +343,9 @@ class OfficeApi:
             total = self.db.value(f"SELECT COUNT(*) FROM students s WHERE {where} AND s.stage=?", *args, stage)
             rows = [] if me.role == "manager" else self.db.all(
                 f"SELECT * FROM students s WHERE {where} AND s.stage=? AND s.erased_at IS NULL ORDER BY s.waiting_since IS NULL, s.waiting_since, s.next_at IS NULL, s.next_at LIMIT ?", *args, stage, PAGE)
-            columns.append({"stage": stage, "total": total, "cards": [self._card(r, names, programmes) for r in rows]})
+            split = [] if me.role != "manager" else self.db.all(
+                f"SELECT s.programme_id, COUNT(*) AS n, SUM(s.waiting_since IS NOT NULL) AS waiting FROM students s WHERE {where} AND s.stage=? AND s.erased_at IS NULL GROUP BY s.programme_id ORDER BY n DESC", *args, stage)
+            columns.append({"stage": stage, "total": total, "cards": [self._card(r, names, programmes) for r in rows], "split": [{"programme": programmes.get(r["programme_id"]) or "No programme", "n": r["n"]} for r in split], "waiting": sum(r["waiting"] for r in split)})
         self._saw(me, "pipeline", [c["id"] for col in columns for c in col["cards"]])
         people = self.db.all("SELECT id, name FROM staff WHERE role='counsellor' AND active=1 AND (? IS NULL OR team_id=?) ORDER BY name", me.team_id, me.team_id) if me.role != "counsellor" else []
         return {"columns": columns, "people": [dict(p) for p in people], "names_hidden": me.role == "manager", "now": now()}
@@ -451,8 +458,8 @@ class OfficeApi:
         if columns["name"] is None or (columns["phone"] is None and columns["email"] is None):
             raise Refused("BAD_INPUT", "The heading row needs a name column and a phone or email column.")
         known = {r["name"].lower(): r["id"] for r in self.db.all("SELECT id, name FROM programmes")}
-        added = matched = 0
-        problems = []
+        self.gate.allow_list(me, len(rows) - 1)
+        taken, problems = 0, []
         for line, row in enumerate(rows[1:], 2):
             if not any(cell.strip() for cell in row):
                 continue
@@ -462,11 +469,12 @@ class OfficeApi:
                 problems.append({"line": line, "why": "The phone number or email address is not valid"})
                 continue
             programme = known.get(get("programme").lower())
-            _, created = self.leads.capture(source=source, name=get("name"), phone=phone, email=email, city=get("city"), programme_id=programme, language=get("language").title() or "English",
+            self.leads.capture(source=source, name=get("name"), phone=phone, email=email, city=get("city"), programme_id=programme, language=get("language").title() or "English",
                                             consent=get("consent").lower() in ("yes", "y", "true", "1"))
-            added, matched = added + created, matched + (not created)
-        self.log.write("list.imported", **me.who, added=added, matched=matched, problems=len(problems))
-        return {"added": added, "matched": matched, "problems": problems[:20], "problem_total": len(problems)}
+            taken += 1
+        # How many were already here is not said: it would tell which numbers are known.
+        self.log.write("list.imported", **me.who, rows=len(rows) - 1, problems=len(problems))
+        return {"taken": taken, "problems": problems[:20], "problem_total": len(problems)}
 
     # ---- manager: numbers, not names --------------------------------------------------------------
 
@@ -525,7 +533,7 @@ class OfficeApi:
             minutes = body.get("pass_minutes")
             if method not in ("room", "turns") or not isinstance(minutes, int) or not 5 <= minutes <= 600:
                 raise Refused("BAD_INPUT", "Choose how to share leads, and a time from 5 to 600 minutes.")
-            self.db.set_setting("assignment", json.dumps({"method": method, "language": bool(body.get("language")), "pass_on": bool(body.get("pass_on")), "pass_minutes": minutes, "text_back": bool(body.get("text_back", True))}))
+            self.db.set_setting("assignment", json.dumps({"method": method, "language": bool(body.get("language")), "present": bool(body.get("present", True)), "pass_on": bool(body.get("pass_on")), "pass_minutes": minutes, "text_back": bool(body.get("text_back", True))}))
             self.log.write("assignment.changed", **me.who, method=method, minutes=minutes)
         recent = self.db.all("SELECT s.assigned_why, s.assigned_at, p.name FROM students s JOIN staff p ON p.id=s.owner_id WHERE s.assigned_why<>'' ORDER BY s.assigned_at DESC LIMIT 6")
         return {"rules": self.leads.rules(), "recent": [dict(r) for r in recent]}

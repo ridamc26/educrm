@@ -6,7 +6,7 @@ import { open } from "/open.js";
 const KEY = "chat";
 const saved = { get: () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } }, set: (v) => { try { v ? sessionStorage.setItem(KEY, JSON.stringify(v)) : sessionStorage.removeItem(KEY); } catch { /* private window */ } } };
 
-export function chat(place, programmes) {
+export function chat(place, programmes, chosen) {
   let session = saved.get(), live = null, shown = false, count = 0;
   const body = h("div", { class: "chat-body" }), panel = h("section", { class: "chat-panel", "aria-label": "Chat with admissions", hidden: true }, h("header", {}, h("b", {}, "Chat with admissions"), h("button", { type: "button", "aria-label": "Close chat", onclick: () => toggle(false) }, icon("cross"))), body);
   const badge = h("i", { hidden: true }), opener = h("button", { type: "button", class: "chat-open", onclick: () => toggle(true) }, icon("webchat", 24), "Chat with us", badge);
@@ -15,7 +15,7 @@ export function chat(place, programmes) {
   function toggle(on) { shown = on; panel.hidden = !on; opener.hidden = on; badge.hidden = true; if (on) draw(); }
   async function draw() {
     if (!session) {
-      fill(body, h("div", { class: "pad" }, h("p", {}, "Tell us who you are and a counsellor joins you here."), detailsForm({ programmes, button: "Start chat", onsend: async (details) => { session = await open("/open/chat", details); saved.set(session); listen(); draw(); } })));
+      fill(body, h("div", { class: "pad" }, h("p", {}, "Tell us who you are and a counsellor joins you here."), detailsForm({ programmes, chosen, button: "Start chat", onsend: async (details) => { session = await open("/open/chat", details); saved.set(session); listen(); draw(); } })));
       return;
     }
     const list = h("ol", { class: "said", "aria-live": "polite" }), words = h("input", { type: "text", placeholder: "Write a message", "aria-label": "Message", maxlength: 1000, autocomplete: "off" }), wrong = h("p", { class: "wrong" });
@@ -32,7 +32,7 @@ export function chat(place, programmes) {
     if (out.said.length > count && !shown) badge.hidden = false;
     count = out.said.length;
     if (!body.list?.isConnected) return;
-    fill(body.list, h("li", { class: "note" }, session.wait_for_parent ? `Thank you, ${session.name}. We have sent your parent a link. A counsellor joins once they agree.` : `Hello ${session.name}. A counsellor is joining you. What would you like to know?`),
+    fill(body.list, h("li", { class: "note" }, session.wait_for_parent ? `Thank you, ${session.name}. We have sent your parent a link. A counsellor joins once they agree.` : `Hello ${session.name}. A counsellor is joining you.${session.given_to ? ` In this demo, that is ${session.given_to}.` : ""} What would you like to know?`),
       out.said.map((m) => m.kind === "checked" ? h("li", { class: "note" }, "Thank you, your number is confirmed.") : h("li", { class: m.mine ? "mine" : "" }, !m.mine && h("b", {}, m.by), h("span", {}, m.text), h("time", {}, clock(m.at)))),
       out.needs_code && h("li", { class: "note" }, "We sent a 4-digit code to the mobile number you gave. Type it here to confirm it is you."));
     body.list.scrollTop = body.list.scrollHeight;

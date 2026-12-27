@@ -1,13 +1,14 @@
 // Pieces used on every screen: messages, dialogs, menus and errors.
 import { $, fill, h, icon, now } from "/dom.js";
 
-export function toast(message, { undo, bad = false } = {}) {
+export function toast(message, { undo, open, bad = false } = {}) {
   const el = h("div", { class: `toast${bad ? " toast-bad" : ""}` }, icon(bad ? "alert" : "check", 18), h("span", {}, message),
-    undo && h("button", { class: "link", type: "button", onclick: () => { el.remove(); undo(); } }, "Undo"));
+    undo && h("button", { class: "link", type: "button", onclick: () => { el.remove(); undo(); } }, "Undo"),
+    open && h("button", { class: "link", type: "button", onclick: () => { el.remove(); open(); } }, "Open"));
   const all = $("#toasts");
   all.append(el);
   if (all.showPopover) { if (all.matches(":popover-open")) all.hidePopover(); all.showPopover(); } // above an open dialog
-  setTimeout(() => el.remove(), bad ? 7000 : undo ? 6000 : 3500);
+  setTimeout(() => el.remove(), bad ? 7000 : undo || open ? 6000 : 3500);
 }
 export const oops = (error) => { if (!["SIGN_IN", "LOCKED", "FROZEN"].includes(error.code)) toast(error.message || "Something went wrong. Try again.", { bad: true }); };
 

@@ -30,6 +30,41 @@ class Host(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Relay:
+    """Stands in for the public message relay: every note goes to whoever follows its topic. It keeps what it saw."""
+
+    def __init__(self):
+        self.follows, self.seen = [], bytearray()
+
+    def take(self, socket):
+        held = bytearray()
+
+        def heard(message):
+            held.extend(message)
+            while len(held) > 1:
+                size, at = 0, 1
+                while at < len(held):
+                    size |= (held[at] & 127) << 7 * (at - 1)
+                    at += 1
+                    if held[at - 1] < 128:
+                        break
+                if len(held) < at + size:
+                    return
+                whole, body = bytes(held[:at + size]), bytes(held[at:at + size])
+                del held[:at + size]
+                kind = whole[0] >> 4
+                if kind == 1:
+                    socket.send(bytes([0x20, 2, 0, 0]))
+                elif kind == 8:
+                    self.follows.append((socket, body[4:4 + int.from_bytes(body[2:4], "big")]))
+                elif kind == 3:
+                    self.seen += body
+                    for other, topic in self.follows:
+                        if topic == body[2:2 + int.from_bytes(body[:2], "big")]:
+                            other.send(whole)
+        socket.on_message(heard)
+
+
 class OnlineDemo(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -46,8 +81,10 @@ class OnlineDemo(unittest.TestCase):
         cls.play.stop()
         cls.host.shutdown()
 
-    def open(self, width, height):
-        page = self.browser.new_context(viewport={"width": width, "height": height}).new_page()
+    def open(self, width, height, relay=None):
+        context = self.browser.new_context(viewport={"width": width, "height": height})
+        context.route_web_socket(re.compile("^wss:"), relay.take if relay else lambda _: None)  # without one, nobody answers
+        page = context.new_page()
         page.set_default_timeout(15000)
         self.problems, self.elsewhere = [], []
         page.on("pageerror", lambda e: self.problems.append(str(e)))
@@ -74,11 +111,13 @@ class OnlineDemo(unittest.TestCase):
         expect(priya.locator(".gaps")).to_contain_text("Is there wifi in the hostel?")
         words = priya.locator("textarea[aria-label=Message]")
         expect(words).to_have_value(re.compile("Hostel is optional"))
+        priya.locator("button.send").click()
+        expect(phone.locator("body")).to_contain_text("Hostel is optional")
         self.next.click()
         self.guide.get_by_role("button", name="Type it for Priya").click()
         expect(words).to_have_value("Message me on 98765 43210")
         priya.locator("button.send").click()
-        expect(priya.locator(".toast-bad")).to_contain_text("Take out the phone number")
+        expect(priya.locator(".composer .warn[role=alert]")).to_contain_text("Take out the phone number")
         self.next.click()
         priya.get_by_role("button", name="Call", exact=True).click()
         phone.get_by_role("button", name="Answer").click()
@@ -86,16 +125,28 @@ class OnlineDemo(unittest.TestCase):
         priya.locator(".callbar.wrap >> text=Interested >> nth=0").click()
         priya.locator(".callbar.wrap .primary").click()
         self.next.click()
+        kavita = page.frame_locator("iframe[name=kavita]")
+        expect(kavita.locator("body")).to_contain_text("Is there a late fee?")
+        kavita.get_by_role("button", name="Approve").first.click()
+        self.next.click()
         expect(page.frame_locator("iframe[name=home]").locator("h1")).to_have_text("EduCRM opens only in the office")
         self.next.click()
-        expect(meera.get_by_text("Someone tried to open EduCRM from outside the office").first).to_be_visible()
-        meera.get_by_role("tab", name="Break-in test").click()
         meera.get_by_role("button", name="Run the break-in test").click()
         expect(meera.get_by_text("20 of 20 attacks stopped")).to_be_visible(timeout=90000)
+        meera.get_by_role("tab", name="Needs attention").click()
+        expect(meera.get_by_text("Someone tried to open EduCRM from outside the office").first).to_be_visible()
+        self.next.click()
+        meera.get_by_label("What was lost?").select_option(label="PG counter 1")
+        meera.get_by_role("button", name="Show who was affected").click()
+        expect(meera.locator(".report")).to_contain_text("Draft report for the Data Protection Board")
+        self.next.click()  # the last step asks a relay for a code, and none answers here
+        expect(page.locator(".code")).to_contain_text("Use the phone here instead", timeout=20000)
         self.next.click()
         expect(self.guide).to_be_hidden()
-        expect(meera.locator(".rail")).to_be_visible()  # the screens stay when the guide goes
+        expect(priya.locator(".rail")).to_be_visible()  # the screens stay when the guide goes
         self.assertGreater(page.locator("#screens").bounding_box()["height"], 500)
+        page.get_by_role("button", name="Guide", exact=True).click()
+        expect(self.guide).to_be_visible()  # and it can come back
         self.assertEqual((self.problems, self.elsewhere), ([], []))
 
     def test_private_links_open_on_the_phone_and_the_demo_starts_again(self):
@@ -117,6 +168,54 @@ class OnlineDemo(unittest.TestCase):
         page.locator("nav button", has_text="Priya").click()
         priya.locator(".demo-people button", has_text="Priya").click()
         expect(priya.locator(".student-head")).to_contain_text("Aarav Sharma")
+        self.assertEqual((self.problems, self.elsewhere), ([], []))
+
+    def test_a_real_phone_joins_by_the_code(self):
+        relay = Relay()
+        page, priya, _, meera = self.open(1366, 680, relay)
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        page.get_by_role("button", name="Use a real phone").click()
+        expect(page.locator(".code svg")).to_be_visible()
+        page.get_by_role("button", name="Copy the link").click()
+        link = page.evaluate("navigator.clipboard.readText()")
+        context = self.browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+        self.addCleanup(context.close)
+        context.route_web_socket(re.compile("^wss:"), relay.take)
+        phone = context.new_page()
+        phone.set_default_timeout(15000)
+        phone.on("pageerror", lambda e: self.problems.append(str(e)))
+        phone.goto(link)
+        phone.get_by_role("button", name="Ask the college a question").click()
+        expect(page.locator(".said")).to_have_text("1 phone has joined")
+        form = phone.frame_locator("iframe[name=website]").locator("#form")
+        form.get_by_label("Your name").fill("Rahul Guest")
+        form.get_by_label("Mobile number", exact=True).fill("98765 43210")
+        form.get_by_label("Your question").fill("Is there a gym on campus?")
+        form.get_by_label("Yes", exact=True).check()
+        form.get_by_label("You may contact me").check()
+        form.get_by_role("button", name="Ask us").click()
+        expect(phone.frame_locator("iframe[name=website]").locator(".thanks")).to_contain_text("In this demo it went to Priya Nair")
+        row = priya.locator(".queue-row", has_text="Rahul Guest")
+        row.click()
+        expect(priya.locator(".timeline")).to_contain_text("Is there a gym on campus?")
+        self.assertNotIn("43210", priya.locator("body").inner_text())
+        phone.frame_locator("iframe[name=website]").get_by_role("link", name="Open your phone").click()
+        mine = phone.frame_locator("iframe[name=phone]")
+        expect(mine.locator(".screen header")).to_contain_text("Rahul Guest's phone")
+        priya.get_by_role("button", name="Call", exact=True).click()
+        mine.get_by_role("button", name="Answer").click()
+        mine.get_by_role("button", name="End call").click()
+        phone.get_by_role("button", name="Open EduCRM").click()
+        expect(phone.frame_locator("iframe[name=home]").locator("h1")).to_have_text("EduCRM opens only in the office")
+        self.assertLessEqual(phone.evaluate("document.documentElement.scrollWidth"), 390)
+        # From the phone, the office door stays shut whatever it asks for, and the relay learns nothing.
+        asked = """async ([door, method, target]) => new Promise((done) => window.educrm.ask("phone", { method, target, body: "{}" }, { start: done, piece() {}, done() {}, failed: () => done(0) }, door))"""
+        for door, method, target in (("office", "POST", "/api/hello"), ("public", "POST", "/api/hello"), ("home", "POST", "/api/hello"), ("home", "GET", "/api/me"), ("public", "GET", "/hooks/whatsapp"), ("public", "POST", "/hooks/sms")):
+            self.assertEqual(phone.evaluate(asked, [door, method, target]), 403, (door, method, target))
+        self.assertFalse(any(word in relay.seen for word in (b"Rahul", b"43210", b"gym", b"/open/", b"phone-")))
+        page.locator("nav button", has_text="Meera").click()
+        meera.locator(".rail a[data-screen=security]").click()
+        expect(meera.get_by_text("Someone tried to open EduCRM from outside the office").first).to_be_visible()
         self.assertEqual((self.problems, self.elsewhere), ([], []))
 
     def test_on_a_phone_one_thing_shows_at_a_time(self):

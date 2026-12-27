@@ -2,7 +2,7 @@
 
 Optional. Needs Playwright (`pip install playwright`) and Chrome:
     python -m unittest tests.browser.test_journeys
-Set EDUCRM_SHOTS=folder to keep a screenshot of each step.
+Set EDUCRM_BROWSER=msedge to use Microsoft Edge, and EDUCRM_SHOTS=folder to keep a screenshot of each step.
 """
 import os
 import re
@@ -62,8 +62,8 @@ class Journeys(unittest.TestCase):
         cls.crm = EduCRM(Settings(data_dir=cls.dir, office_port=cls.office, public_port=cls.public, home_port=cls.home))
         cls.doors = Doors(cls.crm).__enter__()
         cls.play = sync_playwright().start()
-        chrome = shutil.which("google-chrome") or shutil.which("chrome")
-        cls.browser = cls.play.chromium.launch(args=ARGS, **({"executable_path": chrome} if chrome else {}))
+        chrome, chosen = shutil.which("google-chrome") or shutil.which("chrome"), os.environ.get("EDUCRM_BROWSER")
+        cls.browser = cls.play.chromium.launch(args=ARGS, **({"channel": chosen} if chosen else {"executable_path": chrome} if chrome else {}))
 
     @classmethod
     def tearDownClass(cls):
@@ -212,8 +212,9 @@ class Journeys(unittest.TestCase):
         expect(office.locator(".timeline .entry").last).to_be_in_viewport(ratio=0.95)
         words.fill("Message me on 98765 43210")
         office.click(".composer .send")
-        notice, call = office.locator(".toast-bad").bounding_box(), office.locator(".student-head button:has-text('Call')").bounding_box()
-        self.assertTrue(notice["y"] > call["y"] + call["height"] or notice["x"] > call["x"] + call["width"], "The notice covers the Call button")
+        notice, box = office.locator(".composer .warn[role=alert]"), office.locator(".composer textarea")
+        expect(notice).to_be_in_viewport(ratio=1)
+        self.assertLess(abs(notice.bounding_box()["y"] + notice.bounding_box()["height"] - box.bounding_box()["y"]), 20, "The notice stands beside the words it is about")
         self.shot(office, "half-screen")
         office.click(".brief >> text=Details")
         expect(office.locator(".facts")).to_contain_text("Came through")
@@ -240,8 +241,36 @@ class Journeys(unittest.TestCase):
         office = self.sign_in("Priya")
         office.fill(".composer textarea", "Message me on 98765 43210")
         office.click(".composer .send")
-        expect(office.locator(".toast-bad")).to_contain_text("Take out the phone number")
+        problem = office.locator(".composer .warn[role=alert]")
+        expect(problem).to_contain_text("Take out the phone number")
         self.shot(office, "03-blocked")
+        office.fill(".composer textarea", "Message me here instead")
+        expect(problem).to_be_hidden()
+
+    def test_the_timeline_can_show_one_channel(self):
+        office = self.sign_in("Priya")
+        ways = office.locator(".ways button")
+        expect(ways).to_have_count(9)  # all, and eight ways to reach the office
+        office.locator(".ways button", has_text="Email").click()
+        expect(office.locator(".timeline .entry")).to_have_count(2)
+        ways.first.click()
+        expect(office.locator(".timeline .entry").last).to_contain_text("is hostel compulsory")
+
+    def test_a_call_leaves_the_send_button_free(self):
+        office, phone = self.sign_in("Priya"), self.phone("Aarav Sharma")
+        office.click(".student-head button:has-text('Call')")
+        expect(office.locator(".callbar")).to_be_visible()
+        bar, send = office.locator(".callbar").bounding_box(), office.locator(".composer .send").bounding_box()
+        self.assertTrue(bar["y"] >= send["y"] + send["height"] or bar["x"] >= send["x"] + send["width"], "The call bar covers Send")
+        phone.get_by_role("button", name="Decline").click()
+
+    def test_the_front_desk_hides_the_number_once_it_is_typed(self):
+        office = self.sign_in("Priya")
+        office.goto(f"http://localhost:{self.office}/#/desk")
+        number = office.get_by_label("Mobile number", exact=True)
+        number.fill("55555 03030")
+        office.get_by_label("Name", exact=True).focus()
+        self.assertEqual(number.evaluate("(e) => getComputedStyle(e).webkitTextSecurity"), "disc")
 
     def test_calls_in_both_directions(self):
         office, phone = self.sign_in("Priya"), self.phone("Aarav Sharma")

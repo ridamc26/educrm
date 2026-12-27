@@ -43,9 +43,14 @@ class Gateway(Video):
 
     def _arrived(self, student_id: int, created: bool, details: dict) -> None:
         """Assign after the first event, and ask a parent straight away for a minor."""
-        if created or not self.db.value("SELECT owner_id FROM students WHERE id=?", student_id):
+        if self.outside and details["phone"]:
+            name = " ".join(details["name"].split())[:60]
+            self.outside.meet(details["phone"], name, "Wrote to the college just now")
+            if details["guardian_phone"]:
+                self.outside.meet(details["guardian_phone"], " ".join(details["guardian"].split())[:60] or f"{name}'s parent", f"{name}'s parent")
+        if not self.db.value("SELECT owner_id FROM students WHERE id=?", student_id):
             self.leads.assign(student_id)
-        else:
+        elif not created:  # a new student was given out, and their counsellor told, when the question came in
             self.leads.notify(student_id, "student", why="message")
         rule = self.leads.contact_rule(student_id)
         if rule.get("code") == "parent" and not rule["asked"] and not rule["refused"] and details.get("guardian_phone"):
@@ -60,7 +65,12 @@ class Gateway(Video):
         self.receive(Incoming("website", "form", secrets.token_hex(12), str(form.get("message", ""))[:1000],
                               meta={"about": programme} if programme else {}), student_id=student_id, kind="enquiry", quiet=True)
         self._arrived(student_id, created, details)
-        return {"ok": True, "parent": details["adult"] is False}  # the same answer for new and known students
+        return {"ok": True, "parent": details["adult"] is False, **self._given_to(student_id)}  # the same answer for new and known students
+
+    def _given_to(self, student_id: int) -> dict:
+        """In the demo only: whose screen to look at."""
+        name = self.settings.demo and self.db.value("SELECT p.name FROM students s JOIN staff p ON p.id=s.owner_id WHERE s.id=?", student_id)
+        return {"given_to": name} if name else {}
 
     # ---- web chat ----------------------------------------------------------
 
@@ -74,7 +84,7 @@ class Gateway(Video):
             self.db.run("UPDATE links SET code_hash='unproven' WHERE token_hash=?", token_hash(token))
         self._arrived(student_id, created, details)
         rule = self.leads.contact_rule(student_id)
-        return {"token": token, "name": details["name"].split()[0], "wait_for_parent": rule.get("code") == "parent"}
+        return {"token": token, "name": details["name"].split()[0], "wait_for_parent": rule.get("code") == "parent", **self._given_to(student_id)}
 
     def chat_topic(self, token: str) -> str:
         return f"chat:{self._link(token, 'chat')['student_id']}"
@@ -132,6 +142,7 @@ class Gateway(Video):
 
     def chat_check(self, student_id: int, staff: Person) -> None:
         """Text a code to the number on file. Only its owner can type it into the chat."""
+        self.parent_first(student_id)
         link = self.chat_link(student_id)
         if not link:
             raise Refused("OFFLINE", "The student has left the chat.", 409)

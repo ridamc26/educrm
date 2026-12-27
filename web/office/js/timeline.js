@@ -46,11 +46,14 @@ function under(e) {
   return bits.length ? h("p", { class: "under" }, bits) : null;
 }
 
-export function drawTimeline(list, data, me, { reply, earlier } = {}) {
+const FILES = { image: "A picture", audio: "A voice message", video: "A video", sticker: "A sticker", location: "A place on the map", contacts: "A contact card" };
+const file = (m) => h("p", { class: "file" }, icon("alert", 16), `${FILES[m.attachment] || "A file"} arrived that EduCRM cannot open yet`, m.files?.length ? [": ", withBars(m.files.join(", "))] : null);
+
+export function drawTimeline(list, data, me, { reply, earlier, only } = {}) {
   const first = data.student.name.split(" ")[0], rows = [];
   if (data.more) rows.push(h("li", { class: "earlier" }, h("button", { type: "button", class: "link", onclick: earlier }, "Show earlier")));
   let last = "";
-  for (const e of data.events) {
+  for (const e of only ? data.events.filter((x) => x.channel === only) : data.events) {
     const name = dayName(e.at);
     if (name !== last) { rows.push(h("li", { class: "date" }, h("span", {}, name))); last = name; }
     const quiet = ["stage", "assigned", "consent", "checked"].includes(e.kind), side = e.kind === "note" ? "note" : e.direction;
@@ -58,7 +61,7 @@ export function drawTimeline(list, data, me, { reply, earlier } = {}) {
       h("div", { class: "margin" }, h("time", { datetime: new Date(e.at).toISOString() }, clock(e.at)), !quiet && h("span", {}, e.kind === "note" ? "Note" : CHANNEL[e.channel])),
       h("i", { class: "knot" }, icon(e.kind === "note" ? "note" : e.channel, 16)),
       h("div", { class: "said" }, h("h4", {}, headline(e, first, me.stages)), e.meta.subject && h("p", { class: "subject" }, withBars(e.meta.subject)),
-        e.text && h("p", { class: "words" }, withBars(e.text)), under(e)),
+        e.text && h("p", { class: "words" }, withBars(e.text)), e.meta.attachment && file(e.meta), under(e)),
       e.kind === "message" && e.direction === "in" && reply && h("button", { type: "button", class: "link reply", onclick: () => reply(e) }, "Reply")));
   }
   fill(list, rows);

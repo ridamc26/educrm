@@ -1,16 +1,21 @@
 // The online demo: several people's screens side by side, all served by the EduCRM inside this tab.
 import { $, fill, h } from "./office/dom.js";
 import { prove, thisDevice } from "./office/js/device.js";
+import { Phones } from "./phones.js";
+import { drawing } from "./qr.js";
 
 const SCREENS = { priya: ["Priya", "counsellor"], kavita: ["Kavita", "team lead"], meera: ["Meera", "manager"], website: ["College website"], home: ["From home"] };
 const GUIDE = [
   { show: "priya", say: "Numbers stay hidden.", text: "Aarav is waiting for an answer. His number and email are under black bars, for Priya, her team lead and the manager.", at: "#/day" },
   { show: "priya", say: "One timeline.", text: "Send this message on Aarav's phone. It reaches Priya at once, with his second number blacked out.", type: ["phone", "Is there wifi in the hostel? My other number is 55555 02020"], button: "Type it on his phone" },
-  { show: "priya", say: "Approved facts only.", text: "On Priya's screen, click “Write a reply”. The yellow strip names the question that nobody has answered yet. It never guesses." },
+  { show: "priya", say: "Open questions are named.", text: "Click “Write a reply”, then “Send”. It lands on Aarav's phone. The yellow strip names the question with no approved answer yet." },
   { show: "priya", say: "No personal phones.", text: "Let Priya send her own number, then press Send. EduCRM stops it, in words or in Hindi too.", type: ["priya", "Message me on 98765 43210"], button: "Type it for Priya" },
-  { show: "priya", say: "Calls without a number.", text: "Click “Call”, answer on Aarav's phone, end the call, and record it with one tap." },
+  { show: "priya", say: "Calls without a number.", text: "Click “Call”, answer on Aarav's phone, end the call, then tap how it went and “Save”." },
+  { show: "kavita", say: "One answer for everybody.", text: "Kavita leads the team. She approves an answer once, here, and from then on every draft can use it.", at: "#/answers" },
   { show: "home", say: "Only in the office.", text: "This is the same program, asked from a home connection. It is refused, and the manager gets an alert." },
-  { show: "meera", say: "Break in.", text: "Open the break-in test. Twenty real attacks run against this copy, now.", at: "#/security" },
+  { show: "meera", say: "Break in.", text: "Click “Run the break-in test”. Twenty attacks run against this copy, now.", at: "#/security/test" },
+  { show: "meera", say: "A computer is lost.", text: "Choose “PG counter 1”, then “Show who was affected”. The report to the authorities is drafted, and one click shuts that computer out.", at: "#/security/lost" },
+  { show: "priya", say: "Now use your own phone.", text: "Scan the code with its camera. Ask the college a question, and watch it reach Priya. Then try to open EduCRM from it.", real: true },
 ];
 
 const nav = $("nav"), loading = $("#loading"), main = $("main"), guide = $("#guide"), screens = $("#screens"), hand = $("#phone");
@@ -20,10 +25,11 @@ let worker, people = [], password = "", last = 0, step = 0, shown = "";
 document.body.classList.add("loading");
 
 // ---- the server in this tab ------------------------------------------------------
-function ask(from, { method, target, headers, body }, on) {
+const doorOf = (from) => (from === "home" ? "home" : SCREENS[from]?.[1] || from === "page" ? "office" : "public");
+function ask(from, { method, target, headers, body }, on, door = doorOf(from)) {
   const id = ++last;
   waiting.set(id, { from, on });
-  worker.postMessage({ id, door: from === "home" ? "home" : SCREENS[from]?.[1] || from === "page" ? "office" : "public", method, target, headers, body });
+  worker.postMessage({ id, door, method, target, headers, body });
   return () => { if (waiting.delete(id)) worker.postMessage({ stop: id }); };
 }
 function hear({ data }) {
@@ -89,7 +95,7 @@ async function show(name, at = "") {
   for (const [key, el] of Object.entries(frames)) if (key in SCREENS) el.classList.toggle("away", key !== shown);
 }
 function fit() { // show a whole office screen in a small window, only smaller
-  const { clientWidth: wide, clientHeight: tall } = screens, scale = Math.min(1, wide / 660, Math.max(0.8, tall / 660));
+  const { clientWidth: wide, clientHeight: tall } = screens, scale = Math.min(1, wide / (wide < 660 ? 500 : 660), Math.max(0.8, tall / 660));
   screens.style.setProperty("--scale", scale || 1);
 }
 new ResizeObserver(fit).observe(screens);
@@ -105,6 +111,32 @@ function browse(page, link) { // a private link, opened on the student's phone
   hand.append(box);
 }
 
+// ---- real phones (see phones.js) ----------------------------------------------------------
+let phones = null, card = null;
+async function real() {
+  if (oneAtATime()) show("phone");
+  if (card) return;
+  const place = h("div", { class: "code" }, h("p", {}, "Making a code")), said = h("p", { class: "said", role: "status" }), copy = h("button", { type: "button", hidden: true, onclick: async () => { await navigator.clipboard.writeText(phones.address); fill(copy, "Copied"); } }, "Copy the link");
+  const draw = () => fill(said, phones?.count ? `${phones.count === 1 ? "1 phone has" : `${phones.count} phones have`} joined` : "Waiting for a phone");
+  card = h("div", { class: "share" }, h("h2", {}, "Use a real phone"), h("p", {}, "Point a phone's camera at this code. It becomes a student's phone, and what you send arrives here."), place, said,
+    h("div", { class: "row" }, copy, h("button", { type: "button", onclick: () => { card.remove(); card = null; } }, "Back to the phone here")),
+    h("p", { class: "soft" }, "Messages cross a public relay, sealed with a key that only this code holds. A joined phone can do what a student can. It cannot open the office screens."));
+  $("aside").append(card);
+  try {
+    if (!phones) { const made = new Phones(ask, () => draw()); await made.open(); phones = made; }
+    const code = h("button", { type: "button", title: "Show it larger", onclick: () => large() }, drawing(phones.address, "The code to scan"));
+    fill(place, code);
+    copy.hidden = false;
+    draw();
+  } catch { fill(place, h("p", {}, "This network does not let the demo make a code. Use the phone here instead.")); }
+}
+function large() { // for a shared screen: everyone in the meeting can scan it
+  const box = h("div", { class: "large", onclick: () => box.remove() }, drawing(phones.address, "The code to scan"), h("p", {}, h("b", {}, "Scan this with your phone's camera."), " Your phone becomes a student's phone."), h("button", { type: "button" }, "Close"));
+  document.body.append(box);
+  $("button", box).focus();
+}
+$("#real").onclick = real;
+
 // ---- the guide --------------------------------------------------------------------------
 function type([name, text]) {
   if (name === "phone" ? oneAtATime() : shown !== name) show(name);
@@ -116,15 +148,18 @@ function type([name, text]) {
   box.dispatchEvent(new page.Event("input", { bubbles: true }));
 }
 function draw() {
-  const { say, text, button, type: words, show: name, at } = GUIDE[step];
+  const { say, text, button, type: words, show: name, at, real: code } = GUIDE[step];
   const go = (by) => { step += by; draw(); };
   fill(guide, h("p", {}, h("span", {}, `${step + 1} of ${GUIDE.length}`), h("b", {}, say), ` ${text}`),
     words && h("button", { type: "button", onclick: () => type(words) }, button),
     step > 0 && h("button", { type: "button", onclick: () => go(-1) }, "Back"),
     step < GUIDE.length - 1 ? h("button", { type: "button", class: "next", onclick: () => go(1) }, "Next") : h("button", { type: "button", class: "next", onclick: () => { guide.hidden = true; } }, "Done"),
     h("button", { type: "button", class: "plain", onclick: () => { guide.hidden = true; } }, "Hide"));
-  return show(name, at);
+  const shown = show(name, at);
+  if (code) real();
+  return shown;
 }
+$("#again").onclick = () => { guide.hidden = !guide.hidden; };
 
 // ---- start --------------------------------------------------------------------------------
 function progress(part) {

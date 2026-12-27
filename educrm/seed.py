@@ -15,13 +15,13 @@ from datetime import datetime, timedelta
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from .answers import asked_in
 from .assist import Assist
 from .db import now
 from .gate import MINUTE, Gate, add_staff
 from .gateway import tariffs
 from .gateway.calls import SORRY
 from .gateway.core import nice_date, rupees
-from .questions import read
 
 HOUR, DAY = 60 * MINUTE, 24 * 60 * MINUTE
 DEMO_PASSWORD = "demo2026"
@@ -96,7 +96,7 @@ ANSWERS = [
      "हाँ, हर साल की फीस जुलाई और जनवरी में दो किस्तों में दे सकते हैं। इसका अलग से कोई खर्च नहीं है।", "priya", "kavita"),
     ("Is hostel available for girls?", ["Is there a separate hostel for girls?", "Is the hostel safe for girls?"], "Yes, girls have their own hostel block, with a warden and a guard day and night.", "", "sana", "kavita"),
     ("Can I get a single room in the hostel?", ["Hostel me single room milega?"], "There are a few single rooms, for \u20b940,000 a year more. Tell us early and we will note your request.", "", "rohit", "kavita"),
-    ("How far is the hostel from the campus?", ["Is the hostel inside the campus?"], "The hostel is on the campus, five minutes on foot from the classrooms.", "", "neha", "arjun"),
+    ("How far is the hostel from the campus?", ["Is the hostel inside the campus?", "Where is the hostel?"], "The hostel is on the campus, five minutes on foot from the classrooms.", "", "neha", "arjun"),
     ("Does the scholarship cover all years?", ["Is the scholarship for both years?"], "The scholarship continues every year if you score 60% or more in that year's exams.", "", "karthik", "kavita"),
     ("Is the deadline likely to be extended?", [], "The last date is not usually extended, so please apply before it.", "", "imran", "arjun"),
     ("Is work experience needed?", ["Can freshers apply?"], "No, most students join straight after their degree. Work experience helps in the interview.", "", "sana", "kavita"),
@@ -104,6 +104,13 @@ ANSWERS = [
     ("Do I need a migration certificate now?", [], "Not now. Bring your migration certificate when classes start.", "", "vikram", "arjun"),
     ("How do I apply?", ["Apply kaise karu?", "What is the admission process?"], "You can apply on our website in about ten minutes. Keep your mark sheets ready.", "", "ananya", "arjun"),
     ("Can I pay the application fee by UPI?", ["Can I pay by UPI?"], "Yes, UPI works. The payment page shows a QR code at the last step.", "", "priya", "kavita"),
+    ("Which documents do I need?", ["What documents are required for admission?", "Please send the list of documents", "Which papers should I keep ready?", "Do I have to upload my class 10 marksheet?", "Do I need a photo ID?",
+                                    "What certificates should I bring?", "What should I bring for admission?", "What documents are needed?", "Which papers have to be uploaded?", "Kaunse documents chahiye?", "Kagaz kaun se chahiye?", "कौन से दस्तावेज़ चाहिए?", "कौन से कागज़ लगेंगे?", "कौन से डॉक्यूमेंट चाहिए?"],
+     "Please keep your mark sheets, photo ID and a passport photo ready. You can upload them with the application.", "कृपया अपनी मार्कशीट, फोटो पहचान पत्र और एक फोटो तैयार रखें।", "sana", "kavita"),
+    ("Can I get an education loan?", ["Do you help with a bank loan?", "Is loan facility available?", "How can I apply for an education loan?", "Loan milega kya?", "Do you have tie ups with banks?", "Bank se loan kaise milega?", "क्या लोन मिल सकता है?", "क्या पढ़ाई के लिए लोन मिल जाएगा?"],
+     "Our partner banks can help with an education loan. We can send you the list of papers they ask for.", "हमारे सहयोगी बैंक शिक्षा ऋण में मदद करते हैं। बैंकों की सूची आपको भेज सकते हैं।", "rohit", "arjun"),
+    ("How are the placements?", ["Can I see the placement report?", "How many students got placed?", "Which companies come for placements?", "What is the placement record?", "Placement kaisa hai?", "Who are the top recruiters?", "प्लेसमेंट कैसा है?"],
+     "Our latest placement report names every company and package. It is on our website, and we can go through it with you on a call.", "हमारी नई प्लेसमेंट रिपोर्ट वेबसाइट पर है। उसमें हर कंपनी और पैकेज का नाम है।", "neha", "kavita"),
     ("Is there a late fee?", [], "Yes, \u20b9500 for each week after the due date.", "", "rohit", None),
 ]
 CURIOUS = ["Is there a gym on campus?", "Do you have a sports quota?", "Is there a gym?", "Is the course approved by AICTE?", "Can I change my course after the first year?"]  # nobody has answered these yet
@@ -174,7 +181,7 @@ class Seeder:
             db.run("INSERT INTO templates(name,language,purpose,body) VALUES(?,?,?,?)", name, language, purpose, body)
         person = {r["login"]: r["id"] for r in db.all("SELECT id, login FROM staff")}
         for i, (question, also, body, hindi, writer, lead) in enumerate(ANSWERS):
-            at = self.t0 - (40 - 3 * i) * DAY if lead else self.t0 - 50 * MINUTE
+            at = self.t0 - (46 - 3 * i) * DAY if lead else self.t0 - 50 * MINUTE
             db.run("INSERT INTO answers(question,also,body,hindi,state,written_by,written_at,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?)", question, json.dumps(also, ensure_ascii=False), body, hindi,
                    "approved" if lead else "waiting", person[writer], at, person.get(lead), at + 2 * HOUR if lead else None)
         self.s.answers.forget()
@@ -294,7 +301,7 @@ class Seeder:
         s = self.student("Diya Menon", "MBA Business Analytics", "Kochi", "Malayalam", "website", "priya", 0, phone="+915555501002", email="diya.menon@student.example", at=t - 4 * m)
         s["hero"] = True
         self.event(s, t - 4 * m, "website", "in", "enquiry", "I am a commerce graduate. Is MBA Business Analytics right for me?", meta={"about": "MBA Business Analytics"})
-        self.assigned(s, "Priya speaks Malayalam and has the most room (33 of 60 students)")
+        self.assigned(s, "Priya speaks Malayalam and has room (33 of 60 students)")
         db.run("UPDATE students SET waiting_since=?, last_in_at=? WHERE id=?", t - 4 * m, t - 4 * m, s["id"])
         people.append((s, "Enquired a few minutes ago", 2))
 
@@ -478,7 +485,7 @@ class Seeder:
     def reply_to(self, question: str, s) -> str:
         """What the office answered: from the programme sheet or the answer book, as a draft would."""
         said = []
-        for asked in read(question):
+        for asked in asked_in(question):
             entry = None if asked.lines else self.s.answers.find(asked, None)
             if entry:
                 self.used[entry.id] = self.used.get(entry.id, 0) + 1

@@ -6,6 +6,7 @@ the number is in words, in another script, dressed up with symbols or split into
 """
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -26,9 +27,28 @@ class Spot(NamedTuple):
 # ---- reading digits ---------------------------------------------------------
 
 _DIGIT_WORDS = {
-    "0": "zero shunya sunya shunno शून्य ज़ीरो जीरो", "1": "one ek एक", "2": "two do dui दो", "3": "three teen tin तीन", "4": "four char chaar चार",
+    "0": "zero oh shunya sunya shunno शून्य ज़ीरो जीरो", "1": "one ek एक", "2": "two do dui दो", "3": "three teen tin तीन", "4": "four char chaar चार",
     "5": "five panch paanch पाँच पांच", "6": "six chhe chhah chah choy chhoy छह छः छे", "7": "seven saat sat shat सात", "8": "eight aath aat ath आठ", "9": "nine nau noy नौ"}
-DIGITS = {unicodedata.normalize("NFKC", w): d for d, words in _DIGIT_WORDS.items() for w in words.split()}
+_TWO_DIGIT_WORDS = """\
+10 ten दस das dus, 11 eleven ग्यारह gyarah gyaarah, 12 twelve बारह barah baarah, 13 thirteen तेरह terah, 14 fourteen चौदह chaudah chauda, 15 fifteen पंद्रह पन्द्रह pandrah pandra,
+16 sixteen सोलह solah sola, 17 seventeen सत्रह satrah satra, 18 eighteen अठारह अट्ठारह atharah athara, 19 nineteen उन्नीस unnis unnees, 20 twenty बीस bees bis, 21 इक्कीस ikkis ikkees,
+22 बाईस बाइस bais baais, 23 तेईस तेइस teis teees, 24 चौबीस chaubis chaubees, 25 पच्चीस pachchis pachees pachis, 26 छब्बीस chhabbis chabbis chhabbees, 27 सत्ताईस सत्ताइस sattais sattaees,
+28 अट्ठाईस अट्ठाइस अठ्ठाईस attais atthais atthaees, 29 उनतीस उन्तीस untis unatis untees, 30 thirty तीस tees tis, 31 इकतीस इकत्तीस ikattis iktis ikattees, 32 बत्तीस battis battees,
+33 तैंतीस taintis tetis taintees, 34 चौंतीस chauntis chautis chauntees, 35 पैंतीस paintis pentis paintees, 36 छत्तीस chhattis chattis chhattees, 37 सैंतीस saintis sentis saintees,
+38 अड़तीस adtis artis adtees, 39 उनतालीस untalis unchalis untalees, 40 forty fourty चालीस chalis chalees, 41 इकतालीस iktalis iktalees, 42 बयालीस bayalis byalis bayalees,
+43 तैंतालीस taintalis tetalis taintalees, 44 चौवालीस चवालीस chauvalis chavalis chauwalis, 45 पैंतालीस paintalis pentalis paintalees, 46 छियालीस chhiyalis chiyalis chhiyalees,
+47 सैंतालीस saintalis sentalis saintalees, 48 अड़तालीस adtalis artalis adtalees, 49 उनचास unchas unanchas, 50 fifty पचास pachas pachaas, 51 इक्यावन ikyavan ikyawan, 52 बावन bavan bawan,
+53 तिरपन तिरेपन tirpan tirepan, 54 चौवन चव्वन chauvan chauwan chavvan, 55 पचपन pachpan, 56 छप्पन chhappan chappan, 57 सत्तावन sattavan sattawan, 58 अट्ठावन अठ्ठावन atthavan atthawan attavan,
+59 उनसठ unsath unsat, 60 sixty साठ saath, 61 इकसठ iksath, 62 बासठ basath baasath, 63 तिरसठ तिरेसठ tirsath tiresath, 64 चौंसठ चौसठ chausath chaunsath, 65 पैंसठ painsath pensath,
+66 छियासठ chhiyasath chiyasath, 67 सड़सठ sadsath sarsath, 68 अड़सठ adsath arsath, 69 उनहत्तर unhattar, 70 seventy सत्तर sattar, 71 इकहत्तर ikhattar, 72 बहत्तर bahattar, 73 तिहत्तर tihattar,
+74 चौहत्तर chauhattar, 75 पचहत्तर pachhattar pichhattar, 76 छिहत्तर chhihattar chihattar, 77 सतहत्तर satahattar sathattar, 78 अठहत्तर athhattar athattar, 79 उन्यासी उनासी unyasi unasi,
+80 eighty अस्सी assi, 81 इक्यासी ikyasi, 82 बयासी bayasi, 83 तिरासी tirasi, 84 चौरासी chaurasi, 85 पचासी pachasi, 86 छियासी chhiyasi chiyasi, 87 सत्तासी satasi sattasi,
+88 अट्ठासी अठासी atthasi athasi, 89 नवासी navasi, 90 ninety नब्बे nabbe navve, 91 इक्यानवे इक्यानबे ikyanve ikyanave, 92 बानवे बानबे banve baanve, 93 तिरानवे तिरानबे tiranve,
+94 चौरानवे चौरानबे chauranve, 95 पचानवे पंचानवे पंचानबे pachanve panchanve, 96 छियानवे छियानबे chhiyanve chiyanve, 97 सत्तानवे सत्तानबे sattanve satanve, 98 अट्ठानवे अट्ठानबे अठानवे atthanve athanve,
+99 निन्यानवे निन्यानबे ninyanve ninyanave"""
+DIGITS = {unicodedata.normalize("NFKC", w): d for d, words in [*_DIGIT_WORDS.items(), *(line.split(maxsplit=1) for line in _TWO_DIGIT_WORDS.replace("\n", " ").split(","))] for w in words.split()}
+TENS = set("twenty thirty forty fourty fifty sixty seventy eighty ninety".split())  # "ninety eight" is 98
+MEASURES = set("hundred thousand lakh lakhs lac lacs crore crores percent marks years year minutes days months seats हज़ार हजार लाख करोड़ सौ".split())
 REPEATS = {"double": 2, "डबल": 2, "triple": 3, "ट्रिपल": 3}
 JOINERS = set("and then aur phir fir or plus dash hyphen space dot point comma n next followed by after that ke baad uske और फिर".split())
 
@@ -61,7 +81,7 @@ class _Group:
     start: int
     end: int
     gap: str  # what stands between this group and the one before
-    word: bool = False
+    words: int = 0  # how many words spell it: none for ordinary digits
 
 
 def _runs(text: str, strict: bool) -> list[list[_Group]]:
@@ -82,6 +102,8 @@ def _runs(text: str, strict: bool) -> list[list[_Group]]:
             gap += " " + word + " "
             continue
         digits = number if word is None else DIGITS.get(word)
+        if word is not None and digits and k + 2 < len(tokens) and tokens[k + 1].group().isspace() and tokens[k + 2].group(2) in MEASURES:  # "ten lakh", "ninety percent"
+            digits = None
         if number and any(s <= m.start() < e for s, e in fixed):
             digits = None
         if number and len(number) <= 4:  # "10th", "A4", "2nd": part of a word, unless the word is a digit too
@@ -95,10 +117,13 @@ def _runs(text: str, strict: bool) -> list[list[_Group]]:
         if word is not None or times > 1:
             digits = digits[0] * times + digits[1:]
         last = runs[-1][-1] if runs[-1] else None
-        listed = last and not strict and re.search(r"[,;]\s|\n", gap) and len(last.digits) <= 2 and len(digits) <= 2  # "80, 90, 85": marks
+        if last and word is not None and len(digits) == 1 and digits != "0" and gap.strip() in ("", "-") and text[last.start:last.end] in TENS:
+            last.digits, last.end, last.words, gap, times = last.digits[0] + digits, m.end(), 2, "", 1
+            continue
+        listed = last and not strict and word is None and not last.words and re.search(r"[,;]\s|\n", gap) and len(last.digits) <= 2 and len(digits) <= 2  # "80, 90, 85": marks
         if last and (len(gap) > 24 or listed):
             runs.append([])
-        runs[-1].append(_Group(digits, m.start(), m.end(), gap if runs[-1] else "", word is not None))
+        runs[-1].append(_Group(digits, m.start(), m.end(), gap if runs[-1] else "", int(word is not None)))
         gap, times = "", 1
     return [r for r in runs if r]
 
@@ -124,7 +149,7 @@ def _phones(text: str, strict: bool) -> list[tuple[int, int, str]]:
                 continue
             start, end, number, j = hit
             group = run[i:j + 1]
-            usual = not any(g.word for g in group) and all(re.fullmatch(r"[\s\-.()]*", g.gap) for g in group[1:]) and not (len(group) > 3 and all(len(g.digits) == 2 for g in group))
+            usual = not any(g.words for g in group) and all(re.fullmatch(r"[\s\-.()]*", g.gap) for g in group[1:]) and not (len(group) > 3 and all(len(g.digits) == 2 for g in group))
             if start and text[start - 1] == "(" and ")" in text[start:end]:
                 start -= 1
             found.append((start, end, number if usual else ""))
@@ -183,14 +208,21 @@ def _verhoeff(digits: str) -> bool:
     return check == 0
 
 
-def spots(text: str, own_domains: set[str] = frozenset(), own_numbers: set[str] = frozenset(), strict: bool = False) -> list[Spot]:
-    """Every contact detail and identity number in a text, in order, without overlaps."""
+def spots(text: str, own_domains: set[str] = frozenset(), own_numbers: set[str] = frozenset(), strict: bool = False, before: list[str] = ()) -> list[Spot]:
+    """Every contact detail and identity number in a text, in order, without overlaps.
+
+    `before` holds earlier messages, for a number that came in pieces.
+    """
     plain, at = _plain(text)
     found = [(m.start(), m.end(), "id", "") for m in _CARD.finditer(plain)]
     found += [(m.start(), m.end(), "id", "") for m in _TWELVE.finditer(plain) if _aadhaar(plain, m) and not normalise_phone(m.group())]
     found += [(m.start(), m.end(), "id", "") for m in _PAN.finditer(plain)]
     found += [(s, e, "email", normalise_email(v) or "") for s, e, v in _emails(plain) if v.rsplit("@", 1)[-1] not in own_domains]
-    found += [(s, e, "phone", v) for s, e, v in _phones(plain, strict) if not (own_numbers and _number_in(plain[s:e]) in own_numbers)]
+    whole = _phones(plain, strict)
+    found += [(s, e, "phone", v) for s, e, v in whole if not (own_numbers and _number_in(plain[s:e]) in own_numbers)]
+    parts = [p for p in _parts(plain) if not any(s < p[2] and p[1] < e for s, e, _ in whole)]
+    earlier = [digits for t in before for digits, *_ in _parts(_plain(t)[0])]
+    found += [(parts[i - len(earlier)][1], parts[i - len(earlier)][2], "phone", "") for i in _joined([*earlier, *(d for d, *_ in parts)], len(earlier), own_numbers) if i >= len(earlier)]
     found += [(m.start(), m.end(), "name", "") for pattern in (_AT_NAME, _UPI) for m in pattern.finditer(plain)]
     kinds = ("id", "email", "phone", "name")
     found.sort(key=lambda f: (f[0], kinds.index(f[2])))
@@ -206,14 +238,14 @@ def _number_in(text: str) -> str | None:
     return normalise_phone(re.sub(r"[^\d+]", "", text))
 
 
-def hide_contacts(text: str, own_domains: set[str] = frozenset(), own_numbers: set[str] = frozenset()) -> tuple[str, list[tuple[str, str]]]:
+def hide_contacts(text: str, own_domains: set[str] = frozenset(), own_numbers: set[str] = frozenset(), before: list[str] = ()) -> tuple[str, list[tuple[str, str]]]:
     """Mask every number, address and identity number in a message. Also return the contacts worth keeping.
 
     The institute's own addresses and numbers are public, so they stay readable. Identity
     numbers are never kept: the message is sealed with them already blacked out.
     """
     out, last, found = [], 0, []
-    for spot in spots(text, own_domains, own_numbers):
+    for spot in spots(text, own_domains, own_numbers, before=before):
         out += [text[last:spot.start], mask_text(spot.kind, spot.value) if spot.value else HIDDEN]
         if spot.value:
             found.append((spot.kind, spot.value))
@@ -227,35 +259,53 @@ def hide_contacts(text: str, own_domains: set[str] = frozenset(), own_numbers: s
 _LABELLED = re.compile(r"\b(?:form|application|roll|rank|token|ref(?:erence)?|receipt|seat|room|pin(?:code)?|ext(?:ension)?|code|otp|id)\b(?:\W+\w+){0,2}\W*$")
 
 
-def _halves(text: str) -> list[str]:
-    """Loose groups of 3 to 7 digits that are not a fee, a year, a date or a form number."""
-    plain, _ = _plain(text)
+def _parts(plain: str) -> list[tuple[str, int, int]]:
+    """Loose groups of digits that could be part of a number: not a fee, a year, a date or a form number."""
     fixed = [m.span() for pattern in (_AMOUNT, _DATE) for m in pattern.finditer(plain)]
-    out = []
-    for run in _runs(plain, True):
-        for g in run:
-            if g.word or not any(s <= g.start < e for s, e in fixed):
-                out.append((g.digits, g.word, g.start))
-    joined: list[str] = []
-    spelled = ""
-    for digits, word, start in out:
-        if word:
-            spelled += digits
+    parts: list[tuple[str, int, int]] = []
+    spelled: tuple[str, int, int] | None = None  # digits written as words, one after another
+    words = 0
+    for first, g in ((g is run[0], g) for run in _runs(plain, True) for g in run):
+        if spelled and first and len(spelled[0]) > 1:
+            if words > 1:  # "das" and "saath" on their own are a name and "with"
+                parts.append(spelled)
+            spelled = None
+        if g.words:
+            spelled, words = ((spelled[0] + g.digits, spelled[1], g.end), words + g.words) if spelled else ((g.digits, g.start, g.end), g.words)
             continue
         if spelled:
-            joined.append(spelled)
-            spelled = ""
-        if 3 <= len(digits) <= 7 and not re.fullmatch(r"(?:19|20)\d\d|\d+00", digits) and not _LABELLED.search(plain[max(0, start - 40):start]):
-            joined.append(digits)
-    if spelled:
-        joined.append(spelled)
-    return [d for d in joined if 2 <= len(d) <= 9]
+            if words > 1:
+                parts.append(spelled)
+            spelled = None
+        if any(s <= g.start < e for s, e in fixed) or not 3 <= len(g.digits) <= 7 or re.fullmatch(r"(?:19|20)\d\d|\d+00", g.digits) or _LABELLED.search(plain[max(0, g.start - 40):g.start]):
+            continue
+        parts.append((g.digits, g.start, g.end))
+    if spelled and words > 1:
+        parts.append(spelled)
+    return [p for p in parts if 2 <= len(p[0]) <= 9]
+
+
+def _joined(parts: list[str], fresh: int, own_numbers: set[str]) -> set[int]:
+    """Which parts make a mobile number together, in order, whatever stands between them.
+
+    Only numbers that use a part from place `fresh` on count: the ones before it were judged when they were written.
+    """
+    hit: set[int] = set()
+    parts = list(enumerate(parts))[-60:]
+    for size in (2, 3, 4, 5):
+        for some in itertools.combinations(parts, size) if size < 4 else zip(*(parts[k:] for k in range(size))):
+            if some[-1][0] < fresh or sum(len(d) for _, d in some) != 10 or some[0][1][0] not in "6789":
+                continue
+            number = normalise_phone("".join(d for _, d in some))
+            if number and number not in own_numbers:
+                hit.update(i for i, _ in some)
+    return hit
 
 
 def outgoing_leak(text: str, own_domains: set[str], own_numbers: set[str], before: list[str] = ()) -> str | None:
     """Why this outgoing message must not be sent, or None if it is fine.
 
-    `before` holds what this counsellor wrote to the same student in the last minutes, so
+    `before` holds what this counsellor wrote to the same student in the last day, so
     a number cannot be sent one half at a time.
     """
     for spot in spots(text, own_domains, own_numbers, strict=True):
@@ -268,13 +318,9 @@ def outgoing_leak(text: str, own_domains: set[str], own_numbers: set[str], befor
     plain, _ = _plain(text)
     if _NETWORK_NAME.search(plain):
         return "social media name"
-    now_, earlier = _halves(text), [h for t in before for h in _halves(t)][-3:]
-    together = [*earlier, *now_]
-    for i in range(len(together)):
-        for j in range(max(i + 1, len(earlier)), min(i + 4, len(together))):
-            number = "".join(together[i:j + 1])
-            if len(number) == 10 and normalise_phone(number) and normalise_phone(number) not in own_numbers:
-                return "phone number"
+    earlier = [digits for t in before for digits, *_ in _parts(_plain(t)[0])]
+    if _joined([*earlier, *(digits for digits, *_ in _parts(plain))], len(earlier), own_numbers):
+        return "phone number"
     for start, end, address in sorted(_emails(plain), reverse=True):
         plain = plain[:start] + plain[end:]  # what is left of the institute's own addresses is not a link
     for m in _LINK.finditer(plain):

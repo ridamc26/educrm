@@ -7,7 +7,7 @@ import { act, empty, oops } from "../ui.js";
 export function answersView(app) {
   const { me } = app, lead = me.role !== "counsellor", body = h("div", { class: "setup" });
   const find = h("input", { type: "search", placeholder: "Search the answers", "aria-label": "Search the answers", oninput: () => drawBook() });
-  const root = h("div", { class: "screen" }, h("header", { class: "screen-head" }, h("div", {}, h("h1", {}, "Answers"), h("p", {}, "Drafts use the programme sheet first, then these. A question that neither covers is pointed out, never guessed.")),
+  const root = h("div", { class: "screen" }, h("header", { class: "screen-head" }, h("div", {}, h("h1", {}, "Answers"), h("p", {}, "Drafts use the programme sheet first, then these. A question that neither covers is pointed out.")),
     h("button", { type: "button", class: "primary", onclick: () => answerBox(me, {}, load) }, "Add an answer")), body);
   let data = null, book = null;
 

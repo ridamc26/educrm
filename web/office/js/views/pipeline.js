@@ -35,7 +35,7 @@ export function pipelineView(app) {
       ondragover: (e) => { if (held) { e.preventDefault(); e.currentTarget.classList.add("over"); } }, ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("over"); },
       ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove("over"); if (held) move(held.id, col.stage, held.stage); } },
       h("h2", {}, me.stages[col.stage], h("b", {}, col.total)), h("div", { class: "level", css: { "--part": col.total / most } }),
-      data.names_hidden ? null : h("div", { class: "slips" }, col.cards.map((c) => card(c, col.stage)), col.total > col.cards.length && h("p", { class: "soft" }, `${col.total - col.cards.length} more. Use Find to open one.`), !col.total && h("p", { class: "soft" }, "Nobody here yet")))));
+      data.names_hidden ? h("ul", { class: "split-by" }, col.split.map((p) => h("li", {}, h("span", {}, p.programme), h("b", {}, p.n))), h("li", { class: col.waiting ? "red" : "soft" }, h("span", {}, "Waiting for a reply"), h("b", {}, col.waiting))) : h("div", { class: "slips" }, col.cards.map((c) => card(c, col.stage)), col.total > col.cards.length && h("p", { class: "soft" }, `${col.total - col.cards.length} more. Use Find to open one.`), !col.total && h("p", { class: "soft" }, "Nobody here yet")))));
   }
   async function load() {
     try {

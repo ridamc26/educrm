@@ -44,13 +44,13 @@ class Door:
     def __init__(self, app):
         self.app = app
 
-    async def ask(self, method: str, target: str, headers, body: bytes, start, piece) -> None:
+    async def ask(self, method: str, target: str, headers, body: bytes, start, piece, address: str = HERE) -> None:
         """Pass on one request. The reply comes back through `start(status, headers)` and `piece(bytes)`."""
         path, _, query = target.partition("?")
         text = lambda x: x if isinstance(x, bytes) else str(x).encode("latin-1")  # noqa: E731
         scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"}, "http_version": "1.1", "method": method, "scheme": "http",
                  "path": urllib.parse.unquote(path), "raw_path": path.encode(), "query_string": query.encode(), "root_path": "",
-                 "headers": [(text(k).lower(), text(v)) for k, v in headers], "client": (HERE, 0), "server": ("localhost", 80)}
+                 "headers": [(text(k).lower(), text(v)) for k, v in headers], "client": (address, 0), "server": ("localhost", 80)}
 
         async def receive() -> dict:
             return {"type": "http.request", "body": body, "more_body": False}
@@ -70,15 +70,15 @@ class Loopback:
     """Takes the place of `http.client.HTTPConnection` when EduCRM calls its own ports: the break-in
     test does, and so does the demo phone, which posts to the public door as WhatsApp would."""
 
-    def __init__(self, host: str, port: int, **_):
-        self.door = doors[port]
+    def __init__(self, host: str, port: int, source_address=None, **_):
+        self.door, self.address = doors[port], source_address[0] if source_address else HERE
 
     def request(self, method: str, target: str, body: bytes | None = None, headers: dict | None = None) -> None:
         self.status, self._pieces = 0, []
 
         def start(status: int, _: str) -> None:
             self.status = status
-        work = self.door.ask(method, target, (headers or {}).items(), body or b"", start, self._pieces.append)
+        work = self.door.ask(method, target, (headers or {}).items(), body or b"", start, self._pieces.append, self.address)
         try:
             work.send(None)  # these requests never have to wait, so one step finishes them
         except StopIteration:
@@ -120,7 +120,7 @@ def start(student_url: str, folder: str = "/data") -> str:
     """Make the invented college and open its doors. Returns the one-time link that registers a computer."""
     global crm
     http.client.HTTPConnection, breakin.ThreadPoolExecutor = Loopback, OneByOne
-    crm = EduCRM(Settings(data_dir=Path(folder), public_url=student_url, idle_minutes=240))
+    crm = EduCRM(Settings(data_dir=Path(folder), public_url=student_url, visitor_header="x-visitor", idle_minutes=240))
     seed(crm)
     s = crm.settings
     doors.update({s.office_port: Door(OfficeDoor(crm)), s.public_port: Door(public_door(crm)), s.home_port: Door(OfficeDoor(crm, pretend_ip=breakin.HOME))})

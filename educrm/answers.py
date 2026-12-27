@@ -17,6 +17,7 @@ from .gate import Person, Refused
 from .questions import Asked, kinds, matters, read, tidy
 from .vault import Vault
 
+SHEET = {"visit", "hostel", "scholarship", "deadline", "eligibility", "fees", "duration"}  # what the programme sheet holds. Documents, loans and placements are for the answer book.
 FILLER = {"available", "availability", "option", "options", "facility", "facilities", "possible", "allowed", "provided", "kind", "arrangement"}
 
 
@@ -31,6 +32,11 @@ def stem(word: str) -> str:
 
 def stems(text: str) -> frozenset:
     return frozenset(stem(w) for w in matters(tidy(text)))
+
+
+def asked_in(text: str) -> list[Asked]:
+    """The questions in a message. One that the programme sheet says nothing about is left to the answer book."""
+    return [q if set(q.lines) <= SHEET else Asked(q.text, (), q.lines[0], tuple(matters(tidy(q.text)))) for q in read(text)]
 
 
 @dataclass(frozen=True)
@@ -73,7 +79,7 @@ class Answers:
         asked = []
         for way in ways:
             words = stems(way) - {stem(w) for w in FILLER}
-            found = read(way)
+            found = asked_in(way)
             asked.append((words, frozenset(stem(w) for q in found for w in q.words) & words or words))
         body = stems(row["body"])
         return Entry(row["id"], row["programme_id"], row["body"], row["hindi"], tuple(asked), frozenset().union(*(kinds(tidy(w)) for w in ways)), frozenset().union(body, *(w for w, _ in asked)))
@@ -131,7 +137,7 @@ class Answers:
     def note(self, student_id: int, event_id: int, text: str, at: int, programme_id: int | None, answered: bool = False) -> int:
         """Read one message that came in and keep each question in it. Returns how many have no ready answer."""
         left = 0
-        for asked in read(text):
+        for asked in asked_in(text):
             ready = bool(asked.lines or self.find(asked, programme_id))
             left += not ready
             self.db.run("INSERT INTO questions(student_id,event_id,at,about,state,had_answer,sealed) VALUES(?,?,?,?,?,?,?)", student_id, event_id, at,
@@ -147,7 +153,7 @@ class Answers:
     def with_answer(self, row, programme_id: int | None) -> dict:
         """One stored question, read again, with the approved answer that fits it now."""
         text = self.vault.open(row["sealed"], f"question:{row['student_id']}")
-        asked = next(iter(read(text)), None) or Asked(text)
+        asked = next(iter(asked_in(text)), None) or Asked(text)
         return {"id": row["id"], "student_id": row["student_id"], "at": row["at"], "text": text, "asked": asked, "entry": None if asked.lines else self.find(asked, programme_id)}
 
     def replied(self, student_id: int, text: str | None = None) -> None:

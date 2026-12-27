@@ -202,7 +202,7 @@ addEventListener("keydown", (e) => {
 
 // ---- notices and small protections --------------------------------------------------------
 function hint(n) {
-  if (n.created || n.why === "assigned") toast("A new student is on your list.");
+  if (n.created || n.why === "assigned") toast("A new student is on your list.", { open: () => openStudent(n.id) });
 }
 let watching = false;
 function watchdog() {

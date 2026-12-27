@@ -1,0 +1,33 @@
+/* The page that opens on a phone after it scans the demo's code. */
+:root { --ink: #1a2760; --ink-2: #52608b; --pen: #2447c8; --desk: #edf2f9; --rule: #cfdbeb; --marker: #ffe45e; --green: #1b6b3f; --red: #b3262b; color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font: 500 17px/1.42 "Anek", system-ui, sans-serif; color: var(--ink); background: var(--desk); }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marker); outline-offset: -3px; }
+
+header { background: var(--ink); color: #fff; padding: .55rem 1rem .6rem; display: flex; flex-wrap: wrap; gap: 0 .8rem; align-items: baseline; }
+header b { font-weight: 720; font-stretch: 110%; }
+header p { margin: 0; font-size: .88rem; color: #d7def5; }
+header p::before { content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: #f0b429; margin-right: .4rem; }
+header p.on::before { background: #58c78a; }
+
+main { position: relative; min-height: 0; }
+.start { height: 100%; overflow-y: auto; padding: 1.4rem 1.1rem 1.6rem; }
+.start h1 { font-size: 1.7rem; line-height: 1.14; font-weight: 700; margin: 0 0 .5rem; }
+.start > p { margin: 0 0 1.2rem; color: var(--ink-2); }
+.start button { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--rule); border-bottom: 3px solid var(--ink); border-radius: 4px; padding: .85rem 1rem .9rem; margin: 0 0 .8rem; }
+.start button b { display: block; font-size: 1.12rem; font-weight: 680; color: var(--pen); }
+.start button span { color: var(--ink); font-size: .96rem; }
+.start .soft { font-size: .86rem; margin: 1rem 0 0; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.away { visibility: hidden; }
+.note { position: absolute; inset: auto 0 0; margin: 0; background: var(--marker); padding: .7rem 1rem; font-size: .95rem; }
+.back { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; background: #fff; }
+.back > button { border: 0; background: var(--ink); color: #fff; text-align: left; padding: .65rem 1rem; font-weight: 640; }
+.back > div { position: relative; }
+
+nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+nav button { background: none; border: 0; border-top: 3px solid transparent; padding: .5rem .3rem .6rem; font-size: .92rem; color: var(--ink-2); }
+nav button[aria-current="true"] { color: var(--ink); border-color: var(--pen); font-weight: 680; }

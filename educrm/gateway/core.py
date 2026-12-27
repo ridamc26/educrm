@@ -79,9 +79,15 @@ class Core:
         s = self.settings
         return {n for n in map(contacts.normalise_phone, (*s.institute_phones.split(","), s.asterisk_line, s.exotel_caller_id)) if n}
 
-    def hide(self, text: str) -> tuple[str, list[tuple[str, str]]]:
+    def hide(self, text: str, before: list[str] = ()) -> tuple[str, list[tuple[str, str]]]:
         """Black out contact details, except the institute's own."""
-        return spotting.hide_contacts(text, self.own_domains, self.own_numbers)
+        return spotting.hide_contacts(text, self.own_domains, self.own_numbers, before)
+
+    def _lately(self, student_id: int, direction: str, staff_id: int | None = None) -> list[str]:
+        """What was written in the last day, oldest first, for a number that travels in pieces."""
+        rows = self.db.all("SELECT sealed FROM events WHERE student_id=? AND direction=? AND (? IS NULL OR staff_id=?) AND kind IN ('message','enquiry') AND sealed IS NOT NULL AND at>? "
+                           "AND meta NOT LIKE '%\"template\"%' ORDER BY id DESC LIMIT 60", student_id, direction, staff_id, staff_id, now() - DAY)
+        return [self.vault.open(r["sealed"], f"event:{student_id}") for r in reversed(rows)]
 
     def provider(self, channel: str, address: str = ""):
         """The live account, or the simulator for synthetic students in a demo."""
@@ -128,6 +134,8 @@ class Core:
         meta = dict(m.meta)
         if m.subject:
             meta["subject"] = self.hide(m.subject)[0]
+        if meta.get("files"):
+            meta["files"] = [self.hide(str(name)[:80])[0] for name in meta["files"][:5]]
         created = False
         with self.db.writing():  # one at a time, so two notices of one message, or two messages from one new number, cannot cross
             seen = self.db.one("SELECT id, student_id FROM events WHERE provider=? AND provider_ref=?", m.provider, m.ref)
@@ -136,6 +144,9 @@ class Core:
             if student_id is None:
                 source = m.channel if m.channel in SOURCES else "website"
                 student_id, created = self.leads.capture(source=source, name=m.name, phone=m.phone, email=m.email, handle=m.handle, assign=False)
+            text = self.hide(text, self._lately(student_id, "in"))[0]
+            if text and not self.db.value("SELECT owner_id FROM students WHERE id=?", student_id):
+                self.leads.read_first_words(student_id, text)
             saved = sum(self.leads.add_contact(student_id, k, v, "second") for k, v in found)
             if saved:
                 meta["saved"] = saved  # shown as "Saved as another contact"
@@ -191,17 +202,13 @@ class Core:
         if channel == "sms" and not template:
             raise Refused("TEMPLATE_NEEDED", "SMS in India needs an approved template. Pick one from the list.", 422)
         if channel == "whatsapp" and not template and not self._whatsapp_window(student_id):
-            raise Refused("TEMPLATE_NEEDED", "This student last wrote on WhatsApp more than 24 hours ago. Pick an approved template.", 422)
+            raise Refused("TEMPLATE_NEEDED", "This student has not written on WhatsApp in the last 24 hours. Pick an approved template.", 422)
         if channel == "webchat":
             return self._deliver_chat(student_id, text, staff)
         return self._deliver(student_id, channel, text, staff=staff, subject=subject, template=template)
 
     def _stop_leaks(self, student_id: int, text: str, staff: Person) -> None:
-        # What they wrote to this student in the last half hour, so a number cannot go out in halves.
-        earlier = self.db.all("SELECT sealed FROM events WHERE student_id=? AND staff_id=? AND direction='out' AND kind='message' AND sealed IS NOT NULL AND at>? AND meta NOT LIKE '%\"template\"%' ORDER BY id DESC LIMIT 3",
-                              student_id, staff.id, now() - 30 * MINUTE)
-        before = [self.vault.open(r["sealed"], f"event:{student_id}") for r in reversed(earlier)]
-        leak = spotting.outgoing_leak(text, self.own_domains, self.own_numbers, before)
+        leak = spotting.outgoing_leak(text, self.own_domains, self.own_numbers, self._lately(student_id, "out", staff.id))
         if leak:
             self.log.write("message.blocked", **staff.who, student_id=student_id, found=leak)
             self.gate.alert("CONTACT_BLOCKED", person=staff)
@@ -337,8 +344,15 @@ class Core:
             self.db.run("UPDATE students SET waiting_since=COALESCE(waiting_since,?) WHERE id=? AND first_reply_at IS NULL", now(), row["student_id"])
         self.leads.notify(row["student_id"], "student", why="consent")
 
+    def parent_first(self, student_id: int) -> None:
+        """Nothing goes to a student under 18 before a parent has agreed, not even a code or a copy of their data."""
+        rule = self.leads.contact_rule(student_id)
+        if rule["code"] == "parent":
+            raise Refused("NO_CONSENT", rule["why"], 409)
+
     def send_copy(self, student_id: int, staff: Person) -> None:
-        """Right to access: the student gets their data, on their own phone or inbox."""
+        """Right to access: the student gets their data, on their own phone or inbox. Under 18, a parent comes first."""
+        self.parent_first(student_id)
         channel = "sms" if self.db.one("SELECT 1 FROM contacts WHERE student_id=? AND kind='phone' AND label='own'", student_id) else "email"
         token = self._new_link("copy", student_id, 48)
         url = f"{self.settings.student_url}/d/{token}"

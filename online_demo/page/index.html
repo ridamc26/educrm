@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EduCRM online demo</title>
 <meta name="description" content="An admissions CRM that keeps student data inside the office. Try the whole program in this browser tab, with invented students.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' RELAYS; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="office/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="office/fonts.css">
 <link rel="stylesheet" href="page.css">
@@ -15,16 +15,16 @@
 <header>
 <b>EduCRM</b>
 <nav aria-label="Whose screen"></nav>
-<p>MEDIA<a href="https://github.com/ridamc26/educrm" target="_blank" rel="noopener">Code and README</a></p>
+<p><button type="button" id="again">Guide</button>MEDIA<a href="https://github.com/ridamc26/educrm" target="_blank" rel="noopener">Code and README</a></p>
 </header>
 <section id="guide" aria-label="Guide" hidden></section>
 <main hidden>
 <div id="screens"></div>
-<aside aria-label="The student's phone"><div id="phone"></div></aside>
+<aside aria-label="The student's phone"><button type="button" id="real">Use a real phone</button><div id="phone"></div></aside>
 </main>
 <div id="loading">
 <h1>EduCRM, running in this tab</h1>
-<p>This is the whole program: its Python server, its database and every screen. Everyone in it is invented, and nothing you type leaves your browser.</p>
+<p>This is the whole program: its Python server, its database and every screen. Everyone in it is invented. What you type stays in your browser, unless you choose to add a real phone.</p>
 <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <p id="stage" role="status">Loading</p>
 <p class="soft">In an office, the same program runs on one computer there. Only registered computers on the office network can open it.</p>

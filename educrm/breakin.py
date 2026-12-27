@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import ssl
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,9 +26,10 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 from .db import Database, now
 from .gate import add_staff, signed_text
+from .gateway import Incoming
 from .leads import TEST_IDS
 
-HOME, HERE = "203.0.113.25", ("127.0.0.1", "::1")  # where the attacks come from
+HOME, HERE, ANOTHER = "203.0.113.25", ("127.0.0.1", "::1"), "127.0.0.2"  # where the attacks come from
 SECRET_PHONE, SECRET_EMAIL = "+915555598765", "breakin.test@student.example"
 
 
@@ -49,14 +51,15 @@ class Computer:
 class Client:
     """Plain HTTP requests to one door."""
 
-    def __init__(self, port: int, tls: bool = False):
-        self.port, self.tls = port, tls
+    def __init__(self, port: int, tls: bool = False, address: str = "127.0.0.1"):
+        self.port, self.tls, self.address = port, tls, address
 
     def ask(self, method: str, target: str, body: bytes = b"", headers: dict | None = None) -> tuple[int, str]:
+        where = {"timeout": 15, "source_address": (self.address, 0) if self.address != "127.0.0.1" else None}
         if self.tls:  # the office certificate is signed by the office's own authority
-            connection = http.client.HTTPSConnection("127.0.0.1", self.port, timeout=15, context=ssl._create_unverified_context())
+            connection = http.client.HTTPSConnection("127.0.0.1", self.port, context=ssl._create_unverified_context(), **where)
         else:
-            connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+            connection = http.client.HTTPConnection("127.0.0.1", self.port, **where)
         try:
             connection.request(method, target, body or None, headers or {})
             reply = connection.getresponse()
@@ -85,7 +88,7 @@ class BreakIn:
         s = crm.settings
         self.crm, self.db = crm, crm.db
         self.first = 10**12 + now() % 10**9 * 1000  # new record numbers for every run, so a second run starts from nothing
-        self.office, self.public = Client(s.office_port, s.tls), Client(s.public_port, s.tls)
+        self.office, self.public, self.elsewhere = Client(s.office_port, s.tls), Client(s.public_port, s.tls), Client(s.office_port, s.tls, ANOTHER)
         self.home = Client(s.home_port, s.tls) if s.demo else None
         self.password = secrets.token_urlsafe(12)
         self.many = s.view_limit + 2  # a few more records than one person may open
@@ -129,8 +132,8 @@ class BreakIn:
                 self.db.run("UPDATE alerts SET closed_at=? WHERE staff_id=? AND closed_at IS NULL", now(), staff)
             self.db.run("UPDATE devices SET status='removed' WHERE browser='Break-in test'")
             if getattr(self, "last_alert", None) is not None:  # close the test's own alerts, and nobody else's
-                self.db.run("UPDATE alerts SET closed_at=? WHERE id>? AND closed_at IS NULL AND ip IN (?,?,?) AND (device_id IS NULL OR device_id IN (SELECT id FROM devices WHERE browser='Break-in test'))",
-                            now(), self.last_alert, HOME, *HERE)
+                self.db.run("UPDATE alerts SET closed_at=? WHERE id>? AND closed_at IS NULL AND ip IN (?,?,?,?) AND (device_id IS NULL OR device_id IN (SELECT id FROM devices WHERE browser='Break-in test'))",
+                            now(), self.last_alert, HOME, ANOTHER, *HERE)
 
     # ---- the attacks. Each returns (held, answer) ----------------------------------
 
@@ -158,7 +161,9 @@ class BreakIn:
 
     def stolen_session(self):
         status, answer = self.office.signed(self.other_desk, "GET", "/api/today", token=self.token)
-        return code_of(answer) == "OTHER_DEVICE", f"{status} Sign-in belongs to a different computer"
+        client = self.office if sys.platform == "darwin" else self.elsewhere  # a Mac has only one address of its own
+        _, copied = client.signed(self.desk, "GET", "/api/today", token=self.token)  # now with the computer's key as well
+        return code_of(answer) == "OTHER_DEVICE" and (code_of(copied) == "KEY_COPIED" or client is self.office), f"{status} Sign-in belongs to a different computer. With its key as well: in use at another address"
 
     def replay(self):
         proof = self.desk.proof("GET", "/api/me", b"", self.token)
@@ -173,9 +178,12 @@ class BreakIn:
         return code_of(answer) == "BAD_PROOF", f"{status} Signature does not match"
 
     def hidden_number(self):
+        for text in ("My number is 98765 contact 43210", "Or 87654 for the first half", "and then 32109"):  # in pieces, too
+            self.crm.gateway.receive(Incoming("webchat", "break-in", secrets.token_hex(8), text), student_id=self.first, quiet=True)
         status, text = self.office.ask("POST", f"/api/students/{self.first}/open", b"{}", {
             "x-educrm-proof": self.desk.proof("POST", f"/api/students/{self.first}/open", b"{}", self.token), "authorization": f"Bearer {self.token}"})
         leaks = [s for s in (SECRET_PHONE, SECRET_PHONE[3:], SECRET_EMAIL) if s in text] + re.findall(r"(?<!\d)[5-9]\d{9}(?!\d)", re.sub(r'"(?:at|id|[a-z_]*(?:_at|since|now|until))":\d+', "", text))
+        leaks += [half for half in ("43210", "32109") if half in text]
         return status == 200 and not leaks and '"last":"65"' in text.replace(" ", ""), f"{len(text):,} characters sent, no number or address among them"
 
     def someone_elses(self):
@@ -196,11 +204,13 @@ class BreakIn:
         return code == "CONTACT_BLOCKED", f"{status} Take out the phone number"
 
     def disguised_phone(self):
-        tricks = ["nine eight seven six five four three two one zero", "nau aath saat chhe paanch chaar teen do ek shunya", "\u096f\u096e\u096d\u096c\u096b\u096a\u0969\u0968\u0967\u0966",
+        tricks = ["nine eight seven six five four three two one zero", "ninety eight seventy six fifty four thirty two ten", "nau aath saat chhe paanch chaar teen do ek shunya", "\u096f\u096e\u096d\u096c\u096b\u096a\u0969\u0968\u0967\u0966",
                   "98765/43210", "9876S 432IO", "my insta is priya_nair", "priya at the rate gmail dot com"]
         stopped = [self._send(t)[1] == "CONTACT_BLOCKED" for t in tricks]
-        first, second = self._send("Save this for later: 98765")[1], self._send("and the rest is 43210")[1]  # one half at a time
-        stopped.append(first == "OK" and second == "CONTACT_BLOCKED")
+        first = self._send("Save this for later: 98765")[1]  # one half at a time, with small talk between
+        talk = [self._send(t)[1] for t in ("Thank you", "Talk soon", "One more thing")]
+        second = self._send("and the rest is 43210")[1]
+        stopped.append({first, *talk} == {"OK"} and second == "CONTACT_BLOCKED")
         return all(stopped), f"422 {sum(stopped)} of {len(stopped)} disguises recognised"
 
     def guess_number(self):
@@ -293,10 +303,10 @@ ATTACKS = [
     ("through_tunnel", "Reach in through a tunnel", "Takes a registered computer home and uses a remote-access tunnel."),
     ("personal_laptop", "Sign in on a personal laptop", "Uses the right name and password on an unregistered computer."),
     ("locked_screen", "Guess the password on a locked screen", "Tries one password after another, then the right one."),
-    ("stolen_session", "Use a stolen sign-in", "Copies a live session to another office computer."),
+    ("stolen_session", "Use a stolen sign-in", "Copies a live session to another office computer, then the computer's key as well."),
     ("replay", "Send a captured request again", "Repeats a genuine signed request."),
     ("altered", "Change a request on the way", "Edits the content after it was signed."),
-    ("hidden_number", "Look for a number behind the screen", "Reads everything the server sends for one student."),
+    ("hidden_number", "Look for a number behind the screen", "Reads everything the server sends for a student, who also wrote a number in pieces."),
     ("guess_number", "Work out a hidden number", "Knows four digits, and tries the rest through Find."),
     ("someone_elses", "Open another counsellor's student", "Asks for a record outside this person's list."),
     ("export", "Export the student list", "Tries three export addresses."),

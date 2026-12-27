@@ -59,7 +59,7 @@ export class StudentPage {
     const id = this.id;
     if (!id || !this.built) return;
     try {
-      const data = await post(`/api/students/${id}/open`, { events: this.limit }, { quiet: true });
+      const data = await post(`/api/students/${id}/open`, { events: this.limit, live: true }, { quiet: true });
       if (id !== this.id) return;
       this.data = data;
       this.draw();
@@ -78,12 +78,13 @@ export class StudentPage {
   build() {
     this.head = h("header", { class: "student-head" });
     this.step = h("div", { class: "next" });
+    this.ways = h("div", { class: "ways", role: "group", "aria-label": "Show one channel" });
     this.list = h("ol", { class: "timeline" });
     this.scroll = h("div", { class: "scroll", tabindex: "0", "aria-label": "Timeline", onscroll: () => this.scrolled() }, this.list);
     new ResizeObserver(() => this.toEnd()).observe(this.scroll);
     this.box = h("div", { class: "composer" });
-    fill(this.main, this.head, this.step, this.scroll, this.box);
-    this.channel = null;
+    fill(this.main, this.head, this.step, this.ways, this.scroll, this.box);
+    this.channel = this.only = null;
     this.template = null;
     this.words = null;
     this.atEnd = this.built = true;
@@ -104,12 +105,18 @@ export class StudentPage {
   draw(first = false) {
     this.drawHead();
     this.drawStep();
-    drawTimeline(this.list, this.data, this.me, { reply: this.may ? (e) => { this.pick(this.data.channels.find((c) => c.id === e.channel && c.ready) ? e.channel : this.channel); this.words?.focus(); } : null,
+    this.drawWays();
+    drawTimeline(this.list, this.data, this.me, { only: this.only, reply: this.may ? (e) => { this.pick(this.data.channels.find((c) => c.id === e.channel && c.ready) ? e.channel : this.channel); this.words?.focus(); } : null,
       earlier: async () => { const from = this.scroll.scrollHeight; this.limit += 100; await this.refresh(); this.scroll.scrollTop = this.scroll.scrollHeight - from; } });
     requestAnimationFrame(() => this.toEnd());
     this.drawFacts();
     if (this.may) this.drawBox(first); else fill(this.box);
     this.box.hidden = !this.may;
+  }
+
+  drawWays() {
+    const all = Object.entries(this.data.ways), button = (key, words, n) => h("button", { type: "button", "aria-pressed": String(this.only === key), onclick: () => { this.only = key; this.atEnd = true; this.draw(); } }, key && icon(key, 15), words, h("b", {}, n));
+    fill(this.ways, all.length > 1 && [button(null, "All", all.reduce((sum, [, n]) => sum + n, 0)), all.map(([key, n]) => button(key, CHANNEL[key], n))]);
   }
 
   // ---- top of the page -----------------------------------------------------------
@@ -165,7 +172,7 @@ export class StudentPage {
     const ready = channels.filter((c) => c.ready);
     if (first || !this.channel || (this.channel !== "note" && !ready.some((c) => c.id === this.channel))) this.channel = ready.find((c) => c.id === last?.channel)?.id || ready[0]?.id || "note";
     if (!this.words) {
-      this.words = h("textarea", { rows: 3, "aria-label": "Message", maxlength: 2000, onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $(".send", this.box)?.click(); } }, oninput: () => { this.template = null; this.grow(); this.price(); this.drawGaps(); } });
+      this.words = h("textarea", { rows: 3, "aria-label": "Message", maxlength: 2000, onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $(".send", this.box)?.click(); } }, oninput: () => { this.template = null; this.problem.hidden = true; this.grow(); this.price(); this.drawGaps(); } });
       this.words.value = this.drafts.get(this.id) || "";
       this.subject = h("input", { type: "text", placeholder: "Subject", "aria-label": "Subject", maxlength: 150 });
       const mail = [...events].reverse().find((e) => e.channel === "email" && e.meta.subject);
@@ -176,14 +183,14 @@ export class StudentPage {
     this.words.readOnly = Boolean(needs) || blocked;
     this.words.classList.toggle("needs", Boolean(needs));
     if (needs && !this.template) this.words.value = "";
-    const hint = blocked ? rule.why : note ? "Phone numbers in notes are hidden automatically." : this.channel === "whatsapp" ? (c.free_text ? `Free text until ${whenIn(c.until)}` : "More than 24 hours since they wrote, so WhatsApp needs a template") : this.channel === "sms" ? "SMS in India needs an approved template" : "";
+    const hint = blocked ? rule.why : note ? "Phone numbers in notes are hidden automatically." : this.channel === "whatsapp" ? (c.free_text ? `Free text until ${whenIn(c.until)}` : "They have not written on WhatsApp in the last 24 hours, so it needs a template") : this.channel === "sms" ? "SMS in India needs an approved template" : "";
     this.cost = h("span", { class: "cost" });
     this.gaps = h("section", { class: "gaps", "aria-label": "Questions with no ready answer", "aria-live": "polite" });
     fill(this.box,
       h("div", { class: "tabs", role: "tablist", "aria-label": "Reply by" }, ready.map((x) => h("button", { type: "button", role: "tab", "aria-selected": String(x.id === this.channel), onclick: () => this.pick(x.id) }, icon(x.id, 17), CHANNEL[x.id])),
         h("button", { type: "button", role: "tab", "aria-selected": String(note), onclick: () => this.pick("note") }, icon("note", 17), "Note")),
       this.data.chat_unproven && this.channel === "webchat" && h("p", { class: "warn" }, icon("alert", 18), h("span", {}, "Someone typed this student's number into web chat. Confirm it is them before sharing details."), h("button", { type: "button", onclick: (e) => act(e.currentTarget, () => post(`/api/students/${this.id}/check-chat`), "Code sent to the number on file.") }, "Send a code")),
-      this.gaps, this.channel === "email" && this.subject, this.words,
+      this.gaps, this.channel === "email" && this.subject, this.problem = h("p", { class: "warn", role: "alert", hidden: true }), this.words,
       h("div", { class: "row under-box" }, !note && !blocked && c?.free_text && h("button", { type: "button", class: "quiet", onclick: (e) => this.draftFor(e.currentTarget) }, icon("spark", 18), "Draft a reply"),
         !note && !blocked && h("button", { type: "button", class: "quiet", onclick: (e) => this.templates(e.currentTarget) }, icon("day", 18), "Templates"), h("small", { class: blocked ? "red" : "" }, hint), this.cost,
         h("button", { type: "button", class: "primary send", title: "Ctrl + Enter", disabled: blocked, onclick: (e) => this.send(e.currentTarget) }, note ? "Save note" : "Send")));
@@ -225,7 +232,13 @@ export class StudentPage {
   async send(button) {
     const text = this.words.value.trim(), id = this.id;
     if (!text) { this.words.focus(); return; }
-    const done = await act(button, () => this.channel === "note" ? post(`/api/students/${id}/note`, { text }) : post(`/api/students/${id}/send`, { channel: this.channel, text, subject: this.channel === "email" ? this.subject.value : "", template: this.template?.id }));
+    this.problem.hidden = true;
+    const done = await act(button, () => this.channel === "note" ? post(`/api/students/${id}/note`, { text }) : post(`/api/students/${id}/send`, { channel: this.channel, text, subject: this.channel === "email" ? this.subject.value : "", template: this.template?.id }).catch((error) => {
+      if (error.code !== "CONTACT_BLOCKED") throw error;
+      fill(this.problem, icon("alert", 18), h("span", {}, error.message)); // beside the words it is about
+      this.problem.hidden = false;
+      this.words.focus();
+    }));
     if (!done) return;
     if (this.channel === "note") toast(done.hidden ? "Note saved. A phone number or address in it was hidden." : "Note saved.");
     this.words.value = "";
@@ -264,7 +277,7 @@ export class StudentPage {
   call(button) { return startCall(this.id, button); }
   video(button) {
     const ways = this.data.channels.filter((c) => c.ready && c.id !== "webchat");
-    menu(button, ways.map((c) => ({ icon: c.id, text: `Send the link by ${CHANNEL[c.id]}`, act: () => startVideo(this.id, c.id, this.data.student.name) })));
+    menu(button, ways.map((c) => ({ icon: c.id, text: `Send the link by ${CHANNEL[c.id]}`, act: () => startVideo(this.id, c.id, this.data.student.name, this.me.name) })));
   }
 
   async move(stage) {

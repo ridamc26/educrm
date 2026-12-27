@@ -89,12 +89,12 @@ class WhatsApp:
                     sender = m.get("from") or person.get("wa_id")
                     kind = m.get("type", "text")
                     text = m.get("text", {}).get("body", "") if kind == "text" else (
-                        m.get("button", {}).get("text") or m.get(kind, {}).get("caption") or f"Sent a {kind}")
+                        m.get("button", {}).get("text") or m.get(kind, {}).get("caption") or "") if kind != "reaction" else m.get(kind, {}).get("emoji", "")
                     found.append(Incoming(
                         "whatsapp", WhatsApp.name, m["id"], text, phone=normalise_phone("+" + sender) if sender else None,
                         handle=m.get("from_user_id") or person.get("user_id"), name=person.get("profile", {}).get("name", ""),
                         at=int(m["timestamp"]) * 1000 if str(m.get("timestamp", "")).isdigit() else None,
-                        meta={} if kind == "text" else {"attachment": kind}))
+                        meta={} if kind in ("text", "button", "interactive", "reaction") else {"attachment": kind, "files": [name for name in [m.get(kind, {}).get("filename")] if name]}))
                 for s in value.get("statuses", []):
                     found.append(Status(WhatsApp.name, s["id"], s.get("status", "")))
         return found
@@ -224,7 +224,9 @@ class Mailbox:
         if part and part.get_content_type() == "text/html":
             text = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", " ", text))
         ref = str(m.get("Message-ID") or hashlib.sha256(raw).hexdigest())
-        return Incoming("email", Mailbox.name, ref, _new_part(text), email=address, name=name, subject=str(m.get("Subject", ""))[:150])
+        files = [str(a.get_filename() or "")[:60] for a in m.iter_attachments()] if m.is_multipart() else []
+        return Incoming("email", Mailbox.name, ref, _new_part(text), email=address, name=name, subject=str(m.get("Subject", ""))[:150],
+                        meta={"attachment": "file", "files": [f for f in files if f][:5]} if files else {})
 
 
 def _new_part(text: str) -> str:

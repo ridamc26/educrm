@@ -29,10 +29,7 @@ ENGLISH = {
     "scholarship": "On scholarships: {scholarship}.",
     "deadline": "The last date to apply is {deadline}. Classes start on {starts}.",
     "eligibility": "For {programme} you need: {eligibility}.",
-    "documents": "Please keep your mark sheets, photo ID and a passport photo ready. You can upload them with the application.",
     "visit": "You are welcome to visit. Which day suits you? I will meet you at the front desk.",
-    "placements": "I will send you the latest placement report for {programme} today.",
-    "loan": "Our partner banks can help with an education loan. I can send you the list of papers they ask for.",
     "duration": "The {programme} takes {duration}.",
 }
 HINDI = {  # no line shows whether the counsellor is a man or a woman
@@ -41,10 +38,7 @@ HINDI = {  # no line shows whether the counsellor is a man or a woman
     "scholarship": "छात्रवृत्ति की पूरी जानकारी आपको अभी भेज रहे हैं।",
     "deadline": "आवेदन की अंतिम तिथि {deadline} है।",
     "eligibility": "योग्यता की पूरी जानकारी आपको अभी भेज रहे हैं।",
-    "documents": "कृपया अपनी मार्कशीट, फोटो पहचान पत्र और एक फोटो तैयार रखें।",
     "visit": "आप कैंपस ज़रूर आइए। आपको कौन सा दिन ठीक रहेगा?",
-    "placements": "{programme} की प्लेसमेंट रिपोर्ट आपको आज ही भेज देंगे।",
-    "loan": "हमारे सहयोगी बैंक शिक्षा ऋण में मदद करते हैं। बैंकों की सूची आपको भेज रहे हैं।",
     "duration": "{programme} की अवधि {years} साल है।",
 }
 
@@ -188,7 +182,7 @@ class Assist:
         """What the reply box needs to know about a question that no ready answer covers."""
         near = q["asked"].near if "programme" in values else None
         hindi = bool(HINDI_LETTERS.search(q["text"]))
-        return {"id": q["id"], "at": q["at"], "text": q["text"], "words": [w for w in q["asked"].words if len(w) > 1], "near": ABOUT.get(near), "line": self.line(near, values, hindi) if near else None}
+        return {"id": q["id"], "at": q["at"], "text": q["text"], "words": [w for w in q["asked"].words if len(w) > 1], "near": ABOUT.get(near), "line": self.line(near, values, hindi) if near in ENGLISH else None}
 
     def open_questions(self, student_id: int, staff) -> list[dict]:
         """Questions that neither the programme sheet nor the answer book covers, for the student's page."""

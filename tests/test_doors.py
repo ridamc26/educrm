@@ -10,6 +10,7 @@ from pathlib import Path
 from educrm.breakin import BreakIn, Client, Computer, code_of, run_all
 from educrm.config import Settings
 from educrm.db import now
+from educrm.gate import Refused
 from educrm.gateway.messages import Incoming
 from educrm.seed import DEMO_PASSWORD, seed
 from educrm.serve import Doors
@@ -181,12 +182,33 @@ class OfficeDoorTests(DoorTests):
         self.assertEqual(self.office.ask("POST", "/api/sign-in", b"x")[0], 400)
         self.assertEqual(self.office.ask("POST", f"/api/students/{sid}/open", b"x" * 70_000)[0], 413)
 
+    def test_a_copied_computer_key_works_at_one_address_only(self):
+        gate, db, pc = self.crm.gate, self.crm.db, Computer()
+        gate.ask_to_register(pc.public_key, "Counter 9", "Chrome", "10.20.1.40", setup=gate.new_setup_token())
+        device = lambda: dict(db.one("SELECT * FROM devices WHERE id=?", pc.id))  # noqa: E731
+        token = gate.sign_in("priya", DEMO_PASSWORD, device(), "10.20.1.40")["token"]
+        self.assertEqual(gate.person(token, device(), "10.20.1.40").name, "Priya Nair")
+        for act in (lambda: gate.person(token, device(), "10.20.1.50"), lambda: gate.sign_in("priya", DEMO_PASSWORD, device(), "10.20.1.50")):
+            with self.assertRaises(Refused) as r:
+                act()
+            self.assertEqual(r.exception.code, "KEY_COPIED")
+        db.run("UPDATE devices SET last_seen=? WHERE id=?", now() - 3 * 60_000, pc.id)  # quiet for a while: it may simply have moved
+        with self.assertRaises(Refused) as r:
+            gate.person(token, device(), "10.20.1.50")
+        self.assertEqual(r.exception.code, "SIGN_IN")
+        self.assertTrue(gate.sign_in("priya", DEMO_PASSWORD, device(), "10.20.1.50")["token"])
+
     def test_a_list_can_come_in_but_not_out(self):
         text = "Name,Mobile,City,Programme,Consent\nNew One,55555 88001,Pune,MBA,yes\nNew Two,55555-88002,Delhi,BBA,no\nBroken,123,,MBA,\nAarav Again,5555501001,,MBA,\n"
         out = self.ok("meera", "POST", "/api/import", {"text": text, "source": "fair"})
-        self.assertEqual((out["added"], out["matched"], out["problem_total"]), (2, 1, 1))
+        self.assertEqual((out["taken"], out["problem_total"]), (3, 1))
+        self.assertNotIn("matched", out, "the answer must not tell which numbers were known")
         self.assertEqual(self.crm.db.value("SELECT name FROM students WHERE id=?", self.sid("New One")), "New One")
         self.refused("BAD_INPUT", "meera", "POST", "/api/import", {"text": "hello"})
+        guesses = "Name,Mobile\n" + "X,5555501001\n" * 500
+        for _ in range(4):
+            self.ok("kavita", "POST", "/api/import", {"text": guesses})
+        self.refused("TOO_MANY", "kavita", "POST", "/api/import", {"text": "Name,Mobile\nX,5555501001\n"})
 
     def test_the_manager_looks_after_people(self):
         teams = self.ok("meera", "GET", "/api/people")["teams"]

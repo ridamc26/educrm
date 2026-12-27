@@ -82,10 +82,13 @@ def build(out: Path, python: Path | None = None, media: Path | None = None) -> N
     out.mkdir(parents=True)
     screens("office", out / "office")
     screens("public", out / "student")
-    for name in ("page.css", "page.js", "frame.js"):
+    for name in ("page.css", "page.js", "frame.js", "relay.js", "phones.js", "qr.js"):
         shutil.copyfile(PAGE / name, out / name)
+    relays = " ".join(dict.fromkeys(re.findall(r"wss://[\w.:-]+", (PAGE / "relay.js").read_text(encoding="utf-8"))))
+    shutil.copytree(PAGE / "join", out / "join")
+    (out / "join" / "index.html").write_text((PAGE / "join" / "index.html").read_text(encoding="utf-8").replace("RELAYS", relays), encoding="utf-8")
     more = '<a href="slides/" target="_blank">Slides</a><a href="video/" target="_blank">Video</a>' if media else ""
-    (out / "index.html").write_text((PAGE / "index.html").read_text(encoding="utf-8").replace("MEDIA", more), encoding="utf-8")
+    (out / "index.html").write_text((PAGE / "index.html").read_text(encoding="utf-8").replace("MEDIA", more).replace("RELAYS", relays), encoding="utf-8")
     if media:
         papers(media, out)
     with zipfile.ZipFile(out / "educrm.zip", "w", zipfile.ZIP_DEFLATED) as program:

@@ -13,7 +13,7 @@
 <rect x="48" y="220" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
 <g transform="translate(62 237) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-4.5 3.5V16H4z"/><path d="M8 9h8"/><path d="M8 12h5"/></g>
 <text x="104" y="248" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">SMS</text>
-<text x="104" y="270" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Exotel or another DLT gateway</text>
+<text x="104" y="270" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Exotel</text>
 <rect x="48" y="294" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
 <g transform="translate(62 311) scale(1.167)" fill="none" stroke="#1a2760" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h17v12h-6L12 19.5l-2.5-3h-6z"/><path d="M8.2 10.6h.01"/><path d="M12 10.6h.01"/><path d="M15.8 10.6h.01"/></g>
 <text x="104" y="322" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Web chat and enquiry form</text>
@@ -37,7 +37,7 @@
 <text x="516" y="202" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">Public door</text>
 <text x="770" y="202" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="end">port 8471</text>
 <g transform="translate(516 217) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
-<text x="550" y="236" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Signed messages only</text>
+<text x="550" y="236" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Signature or secret key</text>
 <g transform="translate(516 257) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
 <text x="550" y="276" font-size="17" font-weight="400" fill="#1a2760" text-anchor="start">Private links that expire</text>
 <g transform="translate(516 297) scale(1)" fill="none" stroke="#14703c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
@@ -70,10 +70,10 @@
 <path d="M526 652v104" stroke="#d63f45" stroke-width="2"/>
 <text x="544" y="684" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">One timeline for each student</text>
 <text x="544" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Leads, allocation, pipeline, open questions</text>
-<text x="544" y="733" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Reply drafts, written here from approved facts</text>
+<text x="544" y="733" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Reply drafts, for a person to check</text>
 <rect x="906" y="652" width="196" height="104" rx="0" fill="#fff" stroke="#c3cfe6" stroke-width="1.5" />
 <text x="924" y="684" font-size="20" font-weight="700" fill="#1a2760" text-anchor="start">Logbook</text>
-<text x="924" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Every view, in a</text>
+<text x="924" y="710" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Every opening, in a</text>
 <text x="924" y="733" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">chain that shows edits</text>
 <rect x="498" y="772" width="604" height="100" rx="0" fill="#ffe45e" stroke="none" stroke-width="2" />
 <g transform="translate(516 806) scale(1.333)" fill="none" stroke="#1a2760" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.5h12v9H6z"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g>
@@ -105,7 +105,7 @@
 <rect x="1222" y="586" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
 <g transform="translate(1236 603) scale(1.167)" fill="none" stroke="#b3262d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5H5v15h5"/><path d="M10 12h9.5"/><path d="M16 8.5l3.5 3.5-3.5 3.5"/></g>
 <text x="1278" y="614" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Any computer at home</text>
-<text x="1278" y="636" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Outside the network, or by tunnel</text>
+<text x="1278" y="636" font-size="16" font-weight="400" fill="#4c5a86" text-anchor="start">Outside the network, or by web tunnel</text>
 <rect x="1222" y="660" width="330" height="62" rx="0" fill="#fff" stroke="none" stroke-width="2" />
 <g transform="translate(1236 677) scale(1.167)" fill="none" stroke="#b3262d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/><path d="M15 15l5 5"/></g>
 <text x="1278" y="688" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">Bulk export, by anyone</text>
@@ -148,7 +148,8 @@
 <path d="M957 872V923" fill="none" stroke="#2447c8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#tip)"  />
 <text x="48" y="700" font-size="19" font-weight="650" fill="#1a2760" text-anchor="start">What leaves the building</text>
 <text x="48" y="728" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">Only the messages themselves. Meta,</text>
-<text x="48" y="752" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">the phone company and the mail host</text>
-<text x="48" y="776" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">carry them, as they do today. The</text>
-<text x="48" y="800" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">record that joins them stays here.</text>
+<text x="48" y="752" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">the phone company, the mail host and</text>
+<text x="48" y="776" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">the tunnel to the public door (such as</text>
+<text x="48" y="800" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">Cloudflare) carry them. The record</text>
+<text x="48" y="824" font-size="17" font-weight="400" fill="#4c5a86" text-anchor="start">that joins them stays here.</text>
 </svg>

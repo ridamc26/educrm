@@ -48,6 +48,19 @@ class OneTimelineTests(OfficeTest):
         self.assertTrue(b["repeat"])
         self.assertEqual(len(self.events(a["student_id"], "whatsapp")), 1)
 
+    def test_a_file_that_cannot_be_opened_is_named_on_the_timeline(self):
+        whatsapp = {"entry": [{"changes": [{"value": {"contacts": [{"profile": {"name": "Asha"}}], "messages": [
+            {"from": "915555512345", "id": "w1", "type": "image", "image": {"id": "9"}},
+            {"from": "915555512345", "id": "w2", "type": "document", "document": {"id": "8", "filename": "Marksheet 98765 43210.pdf", "caption": "My marksheet"}}]}}]}]}
+        mail = EmailMessage()
+        mail["From"], mail["Subject"], mail["Message-ID"] = "Asha <asha@student.example>", "Papers", "<m1@x>"
+        mail.set_content("Please find my papers.")
+        mail.add_attachment(b"%PDF-1.4", maintype="application", subtype="pdf", filename="class12.pdf")
+        for m in [*WhatsApp.read(json.dumps(whatsapp).encode()), Mailbox.read(mail.as_bytes())]:
+            self.gw.receive(m)
+        rows = [json.loads(r["meta"]) for r in self.db.all("SELECT meta FROM events WHERE direction='in' ORDER BY id")]
+        self.assertEqual([(r["attachment"], r["files"]) for r in rows], [("image", []), ("document", ["Marksheet 98\u2022\u2022\u2022\u2022\u2022\u202210.pdf"]), ("file", ["class12.pdf"])])
+
     def test_a_number_typed_in_a_message_is_hidden_and_kept_for_matching(self):
         out = self.gw.receive(Incoming("whatsapp", "w", "1", "My father is on 55555 77777", phone=PHONE))
         event = self.events(out["student_id"], "whatsapp")[0]

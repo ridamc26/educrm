@@ -2,6 +2,7 @@
 import json
 
 from educrm.db import now
+from educrm.gateway.messages import Incoming
 
 from .helpers import OfficeTest
 
@@ -42,7 +43,7 @@ class ImpostorTests(OfficeTest):
         self.form = {"name": "Mallory", "phone": "5555512345", "email": "mallory@student.example", "adult": False, "parent_name": "M", "parent_phone": "5555566666", "consent": True}
 
     def test_private_links_still_go_only_to_the_real_student(self):
-        self.gw.enquire(self.form)
+        self.gw.enquire({**self.form, "adult": True})
         self.gw.send_copy(self.sid, self.priya)
         self.assertEqual(self.s.outside.history("mallory@student.example"), [])
         self.assertIn("/d/", self.s.outside.history("+915555512345")[-1]["text"])
@@ -54,6 +55,13 @@ class ImpostorTests(OfficeTest):
         self.gw.ask_consent(self.sid)
         self.assertEqual(self.s.outside.history("+915555566666"), [])
         self.assertEqual(len(self.s.outside.history("+915555577777")), 2)  # one from the form, one asked by hand
+
+    def test_under_18_not_even_a_copy_or_a_code_goes_out_before_a_parent_agrees(self):
+        self.db.run("UPDATE students SET adult=0 WHERE id=?", self.sid)
+        before = len(self.s.outside.history("+915555512345"))
+        self.refused("NO_CONSENT", self.gw.send_copy, self.sid, self.priya)
+        self.refused("NO_CONSENT", self.gw.chat_check, self.sid, self.priya)
+        self.assertEqual(len(self.s.outside.history("+915555512345")), before)
 
     def test_a_typed_form_cannot_undo_a_stop(self):
         self.leads.set_consent(self.sid, "withdrawn", via="whatsapp")
@@ -67,6 +75,17 @@ class ImpostorTests(OfficeTest):
 
 
 class AssignmentTests(OfficeTest):
+    def test_the_first_message_says_which_team_and_which_language(self):
+        for pid, name, level in ((11, "BCA", "Undergraduate"), (12, "B.Com Honours", "Undergraduate")):
+            self.db.run("INSERT INTO programmes(id,name,level,duration,fee,hostel,deadline,starts,eligibility,scholarship) VALUES(?,?,?,'3 years',1,1,'2027-01-15','2027-07-19','','')", pid, name, level)
+        for i, (text, programme, language) in enumerate((("Hi, I want MBA details. Mujhe Hindi me batao", "MBA", "Hindi"), ("B.Com ki fees kitni hai aur last date kab hai", "B.Com Honours", "Hindi"), ("एमबीए की फीस कितनी है", "MBA", "Hindi"),
+                                                          ("I did BBA and want an MBA", None, "English"), ("Please call me in Tamil about BCA", "BCA", "Tamil"), ("Hello", None, "English"))):
+            sid = self.gw.receive(Incoming("whatsapp", "outside", f"first{i}", phone=f"+9155555990{i:02d}", text=text))["student_id"]
+            row = self.db.one("SELECT s.language, p.name FROM students s LEFT JOIN programmes p ON p.id=s.programme_id WHERE s.id=?", sid)
+            self.assertEqual((row["name"], row["language"]), (programme, language), text)
+        first = self.row(self.db.value("SELECT student_id FROM contacts WHERE fingerprint=?", self.s.vault.fingerprint("phone", "+915555599000")))
+        self.assertIn("Hindi", json.loads(self.db.value("SELECT languages FROM staff WHERE id=?", first["owner_id"])))
+
     def test_programme_decides_the_team(self):
         self.assertEqual(self.row(self.student(programme_id=2))["owner_id"], self.neha.id)
 
@@ -77,6 +96,26 @@ class AssignmentTests(OfficeTest):
         english = self.student(phone="+915555500002")
         self.assertEqual(self.row(english)["owner_id"], self.rohit.id)
         self.assertIn("most room (0 of 60", self.row(english)["assigned_why"])
+
+    def test_someone_at_their_desk_comes_before_someone_with_more_room(self):
+        self.student(phone="+915555500001", language="Hindi")  # Priya's, so Rohit has more room now
+        self.s.bus.online = lambda topic: topic == f"staff:{self.priya.id}"
+        new = self.student(phone="+915555500002")
+        self.assertEqual((self.row(new)["owner_id"], self.row(new)["assigned_why"]), (self.priya.id, "Priya is signed in and has room (1 of 60 students)"))
+        hindi = self.student(phone="+915555500003", language="Hindi")
+        self.assertTrue(self.row(hindi)["assigned_why"].startswith("Priya speaks Hindi and has room"), "nothing to choose between, so nothing to say")
+        self.db.set_setting("assignment", '{"present": false}')
+        self.assertEqual(self.row(self.student(phone="+915555500004"))["owner_id"], self.rohit.id)
+
+    def test_every_new_enquiry_is_given_out_once(self):
+        form = {"name": "New Person", "adult": True, "consent": True}
+        self.gw.enquire({**form, "phone": "5555500011", "message": "Is there a gym?"})
+        self.gw.chat_start({**form, "phone": "5555500012"})
+        self.gw.check_in({**form, "phone": "5555500013", "reason": "Campus visit"}, self.priya)
+        for phone in ("+915555500011", "+915555500012", "+915555500013"):
+            sid = self.leads.match("phone", phone)
+            self.assertEqual(self.db.value("SELECT COUNT(*) FROM events WHERE student_id=? AND kind='assigned'", sid), 1, phone)
+        self.assertIn(("New Person", "+915555500011"), [(p["name"], p["phone"]) for p in self.s.outside.people()], "in a demo, the visitor's own phone can be held")
 
     def test_students_spread_evenly(self):
         for i in range(20):

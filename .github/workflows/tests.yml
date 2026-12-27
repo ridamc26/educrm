@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]  # 24.04 has Dovecot 2.3, which the mail test is written for
         python: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v5
@@ -28,7 +28,6 @@ jobs:
           sudo apt-get update -q
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends asterisk postfix dovecot-imapd dovecot-lmtpd
           sudo systemctl stop asterisk postfix dovecot || true
-          sudo aa-teardown || true  # the mail test keeps its settings in a folder of its own, which AppArmor does not allow
       - run: python -W ignore -m unittest discover -s tests -t . -v
         env:
           EDUCRM_NEEDS_ASTERISK: ${{ runner.os == 'Linux' && '1' || '' }}  # on Linux a missing phone server is a failure, not a skipped test

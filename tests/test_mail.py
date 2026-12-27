@@ -1,7 +1,7 @@
 """Email through a real mail server: Postfix takes the letters in, Dovecot keeps the mailboxes.
 
-Runs as root where both are installed (Ubuntu: apt install postfix dovecot-imapd dovecot-lmtpd) and is
-skipped otherwise. It starts its own copies with their own folders and ports, and stops them again.
+Runs as root where Postfix and Dovecot 2.3 are installed (Ubuntu 24.04: apt install postfix dovecot-imapd
+dovecot-lmtpd) and is skipped otherwise. Dovecot 2.4 wants its settings written differently. It starts its own copies with their own folders and ports, and stops them again.
 """
 import imaplib
 import os
@@ -19,7 +19,8 @@ from pathlib import Path
 
 from .helpers import OfficeTest
 
-READY = shutil.which("dovecot") and shutil.which("postfix") and getattr(os, "geteuid", lambda: 1)() == 0
+READY = (getattr(os, "geteuid", lambda: 1)() == 0 and shutil.which("postfix") and shutil.which("dovecot")
+         and subprocess.run(["dovecot", "--version"], capture_output=True, text=True).stdout.startswith("2.3."))
 OFFICE, STUDENT, PASSWORD = "admissions@jacaranda.test", "asha@student.test", "secret"
 DOVECOT = """
 base_dir = {dir}/run
@@ -94,7 +95,7 @@ def wait_for(check, seconds=20):
     return check()
 
 
-@unittest.skipUnless(READY or os.environ.get("EDUCRM_NEEDS_MAIL"), "Postfix and Dovecot are not installed, or this is not root")
+@unittest.skipUnless(READY or os.environ.get("EDUCRM_NEEDS_MAIL"), "Postfix or Dovecot 2.3 is not installed, or this is not root")
 class MailServerTests(OfficeTest):
     @classmethod
     def setUpClass(cls):

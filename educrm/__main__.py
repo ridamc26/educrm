@@ -200,7 +200,7 @@ def _backup(crm, args) -> int:
 
 
 def _restore(crm, args) -> int:
-    from .backup import ERASED, erase_again, restore
+    from .backup import ERASED, erase_again, patiently, restore
     from .serve import port_free
     from .system import EduCRM
     from .vault import VaultError
@@ -208,15 +208,20 @@ def _restore(crm, args) -> int:
         print("EduCRM is still running. Stop it first, then restore.")
         return 1
     target = crm.settings.data_dir / "educrm.db"
-    ready = target.with_name("restoring.db")
-    crm.close()
+    ready, earlier = target.with_name("restoring.db"), target.with_name(f"before-restore-{time.strftime('%Y%m%d-%H%M%S')}.db")
+    crm.close()  # this also folds the two files below into the database
     try:
         restore(Path(args.file), crm.vault, ready)  # nothing is touched until the whole backup has been checked
-        if target.exists():
-            target.replace(target.with_name(f"before-restore-{time.strftime('%Y%m%d-%H%M%S')}.db"))
         for extra in ("-wal", "-shm"):
-            Path(str(target) + extra).unlink(missing_ok=True)
-        ready.replace(target)
+            patiently(Path(str(target) + extra).unlink, True)
+        if target.exists():
+            patiently(target.replace, earlier)
+        try:
+            patiently(ready.replace, target)
+        except OSError:  # put the present data back where it was
+            if earlier.exists():
+                patiently(earlier.replace, target)
+            raise
     except (VaultError, OSError) as error:
         print(f"Not restored: {error}. Your present data was not changed.")
         return 1

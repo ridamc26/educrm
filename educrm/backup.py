@@ -21,6 +21,18 @@ PIECE = 1 << 20
 ERASED = "erased.list"  # record numbers only, kept beside the key and beside the backups
 
 
+def patiently(work, *args, seconds: float = 4.0):
+    """Windows will not move or delete a file while a virus scanner reads it. Give the scanner a moment."""
+    until = time.monotonic() + seconds
+    while True:
+        try:
+            return work(*args)
+        except PermissionError:
+            if time.monotonic() > until:
+                raise
+            time.sleep(0.1)
+
+
 def backup(system, folder: Path) -> Path:
     """Copy the live database without stopping work, then encrypt the copy."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -45,7 +57,7 @@ def backup(system, folder: Path) -> Path:
                     break
                 number, piece = number + 1, following
     finally:
-        Path(plain).unlink(missing_ok=True)
+        patiently(os.unlink, plain)
     system.log.write("backup.made", file=target.name)
     return target
 
@@ -59,7 +71,7 @@ def tidy(folder: Path, days: int = 14, months: int = 12) -> None:
     keep = {*list(by_day.values())[:days], *list(by_month.values())[:months]}
     for file in folder.glob("educrm-????????-??????.backup"):
         if file not in keep:
-            file.unlink()
+            patiently(file.unlink)
 
 
 def _line(vault: Vault, student_id: int, created_at: int) -> str:
@@ -126,7 +138,7 @@ def restore(file: Path, vault: Vault, target: Path) -> Path:
                     except InvalidTag:
                         raise VaultError("This backup was altered, or belongs to another office key") from None
                 number += 1
-        os.replace(partial, target)
+        patiently(os.replace, partial, target)
     finally:
         partial.unlink(missing_ok=True)
     return target

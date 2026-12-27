@@ -88,7 +88,7 @@ Open [docs/cost-per-seat.xlsx](docs/cost-per-seat.xlsx) and change the blue cell
 .venv/bin/python -m unittest discover -s tests -t .     # Windows: .venv\Scripts\python
 ```
 
-- **170 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
+- **171 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
 - **Reading questions** is tested on 775 invented messages, each labelled with what it asks (`tests/questions.txt`). The word lists were tuned on them, so new wording will sometimes be misread: of the last 50 messages, before any tuning on them, 41 were read exactly as labelled, and two questions were passed over.
 - **Phone calls** are tested through a real [Asterisk](https://www.asterisk.org) server in both directions. These nine tests are skipped if Asterisk is not installed.
 - **18 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background: `pip install playwright`, `playwright install chromium`, then `python -m unittest tests.browser.test_journeys`. Three more follow the online demo's guide before each new version of it is published.

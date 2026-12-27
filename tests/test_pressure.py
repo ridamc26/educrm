@@ -13,7 +13,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 
-from educrm.backup import backup, erase_again, restore
+from educrm.backup import backup, erase_again, patiently, restore
 from educrm.bus import stream
 from educrm.config import Settings
 from educrm.db import now
@@ -97,9 +97,9 @@ class CrowdTests(OfficeTest):
         self.leads.erase(gone, self.kavita)
         old = Path(restore(file, self.s.vault, self.dir / "older.db"))
         self.s.db.close()
-        os.replace(old, self.dir / "educrm.db")
+        patiently(os.replace, old, self.dir / "educrm.db")
         for extra in ("educrm.db-wal", "educrm.db-shm"):
-            (self.dir / extra).unlink(missing_ok=True)
+            patiently((self.dir / extra).unlink, True)
         again = EduCRM(Settings(data_dir=self.dir))
         self.addCleanup(again.close)
         self.assertEqual(again.db.value("SELECT name FROM students WHERE id=?", gone), "Gone Student")  # the backup is older than the request

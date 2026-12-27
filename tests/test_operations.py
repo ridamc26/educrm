@@ -1,4 +1,7 @@
 """Backup, restore, the assistant and the seed."""
+import contextlib
+import io
+import itertools
 import json
 import os
 import re
@@ -7,10 +10,14 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from educrm import seed as seeding
 from educrm.assist import HINDI
-from educrm.backup import backup, restore, tidy
+from educrm.__main__ import _restore
+from educrm.backup import backup, patiently, restore, tidy
 from educrm.config import ROOT, Settings
 from educrm.db import Database, now
 from educrm.gateway import Incoming
@@ -89,12 +96,36 @@ class BackupTests(OfficeTest):
             self.assertIn("Stop it first", command("restore", str(good)).stdout)
         self.assertEqual(names(), {"Asha Present"})
 
+    def test_a_restore_waits_for_a_virus_scanner_or_puts_everything_back(self):
+        self.student(name="Asha Present")
+        file, moves, real = backup(self.s, self.dir / "drive"), [], Path.replace
+        self.student(phone="+915555512399", name="Added Later")
+
+        def move(path, to, held_for):  # Windows refuses to move a file that a scanner is reading
+            moves.append(path.name)
+            if path.name == "restoring.db" and moves.count("restoring.db") <= held_for:
+                raise PermissionError(13, "Access is denied")
+            return real(path, to)
+
+        for held_for, code, present in ((10**6, 1, {"Asha Present", "Added Later"}), (3, 0, {"Asha Present"})):
+            with self.subTest(held_for=held_for), socket.socket() as free, io.StringIO() as said:
+                free.bind(("127.0.0.1", 0))
+                self.s.settings.office_port = free.getsockname()[1]
+                free.close()
+                moves.clear()
+                with mock.patch.object(Path, "replace", lambda path, to: move(path, to, held_for)), mock.patch("educrm.backup.time.sleep"), \
+                        mock.patch("educrm.backup.time.monotonic", side_effect=itertools.count()), contextlib.redirect_stdout(said):
+                    self.assertEqual(_restore(self.s, SimpleNamespace(file=str(file))), code)
+                self.assertIn("Restored." if present == {"Asha Present"} else "Your present data was not changed", said.getvalue())
+                self.s = EduCRM(Settings(data_dir=self.dir))
+                self.assertEqual({r["name"] for r in self.s.db.all("SELECT name FROM students")}, present)
+
     def test_a_missing_or_wrong_key_stops_the_start(self):
         sid = self.student(name="Asha Key")
         self.s.close()
         key = self.dir / "keys" / "master.key"
         right = key.read_bytes()
-        key.unlink()
+        patiently(key.unlink)
         with self.assertRaisesRegex(VaultError, "key file is missing"):
             EduCRM(Settings(data_dir=self.dir))
         self.assertFalse(key.exists())  # no new key was made

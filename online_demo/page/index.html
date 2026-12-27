@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduCRM online demo</title>
+<meta name="description" content="An admissions CRM that keeps student data inside the office. Try the whole program in this browser tab, with invented students.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="office/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="office/fonts.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header>
+<b>EduCRM</b>
+<nav aria-label="Whose screen"></nav>
+<a href="https://github.com/ridamc26/educrm" target="_blank" rel="noopener">Code and README</a>
+</header>
+<section id="guide" aria-label="Guide" hidden></section>
+<main hidden>
+<div id="screens"></div>
+<aside aria-label="The student's phone"><div id="phone"></div></aside>
+</main>
+<div id="loading">
+<h1>EduCRM, running in this tab</h1>
+<p>This is the whole program: its Python server, its database and every screen. Everyone in it is invented, and nothing you type leaves your browser.</p>
+<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<p id="stage" role="status">Loading</p>
+<p class="soft">In an office, the same program runs on one computer there. Only registered computers on the office network can open it.</p>
+</div>
+<noscript><p>This demo needs JavaScript.</p></noscript>
+</body>
+</html>

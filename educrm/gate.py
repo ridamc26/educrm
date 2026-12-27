@@ -355,7 +355,7 @@ class Gate:
             since = max(now() - self.settings.view_window_minutes * MINUTE, resumed or 0)
             seen = {
                 r[0] for r in self.db.all(
-                    "SELECT DISTINCT student_id FROM log WHERE staff_id=? AND at>? AND action='student.viewed'", person.id, since)
+                    "SELECT DISTINCT student_id FROM log WHERE staff_id=? AND at>=? AND action='student.viewed'", person.id, since)
             }
             over = student_id not in seen and len(seen) >= self.settings.view_limit
             if not frozen and not over:
@@ -377,14 +377,15 @@ class Gate:
         """
         with self.db.writing():
             since = max(now() - 10 * MINUTE, self.db.value("SELECT resumed_at FROM staff WHERE id=?", person.id) or 0)
-            used = self.db.value("SELECT COUNT(*) FROM log WHERE staff_id=? AND at>? AND action=?", person.id, since, action)
+            used = self.db.value("SELECT COUNT(*) FROM log WHERE staff_id=? AND at>=? AND action=?", person.id, since, action)
             if used < limit:
                 self.log.write(action, **person.who, **detail)
                 return
         raise Refused("GUESSING")
 
     def resume(self, staff_id: int, by: Person) -> None:
-        self.db.run("UPDATE staff SET frozen=NULL, resumed_at=? WHERE id=?", now(), staff_id)
+        logged = self.db.value("SELECT MAX(at) FROM log WHERE staff_id=?", staff_id) or 0  # counting starts afresh, after everything so far
+        self.db.run("UPDATE staff SET frozen=NULL, resumed_at=? WHERE id=?", max(now(), logged + 1), staff_id)
         self.log.write("access.resumed", **by.who, person=staff_id)
         self.bus.send(f"staff:{staff_id}", "resumed")
 

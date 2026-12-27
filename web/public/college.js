@@ -13,7 +13,7 @@ function blossom(canvas) {
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const colours = ["#8a79d1", "#a598e0", "#6f5dbb", "#c4bbee"];
   for (let i = 0; i < Math.min(420, w * 0.42); i += 1) {
-    const x = w - Math.pow(random(), 1.5) * w * (w > 860 ? 0.5 : 0.25), y = random() * tall, size = 3 + random() * 9;
+    const x = w - Math.pow(random(), 1.5) * w * (w > 1180 ? 0.5 : w > 860 ? 0.34 : 0.25), y = random() * tall, size = 3 + random() * 9;
     c.save();
     c.translate(x, y);
     c.rotate(random() * 6.3);

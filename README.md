@@ -2,11 +2,13 @@
 
 An admissions CRM that runs inside the office. Counsellors talk to students by phone, WhatsApp, SMS, email, web chat, video and at the front desk, all on one timeline, and never see a phone number.
 
+**[Try it in your browser](https://ridamc26.github.io/educrm/).** The whole program runs inside the page, with invented students. There is nothing to install and no login.
+
 Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore.
 
 ![A counsellor's day: who is waiting, one student's timeline, and contacts under black bars](docs/screens/my-day.png)
 
-## Start it
+## Start it on your own computer
 
 You need Python 3.10 or newer. Nothing else: no database server, no Node, no cloud account.
 
@@ -86,13 +88,19 @@ Open [docs/cost-per-seat.xlsx](docs/cost-per-seat.xlsx) and change the blue cell
 .venv/bin/python -m unittest discover -s tests -t .     # Windows: .venv\Scripts\python
 ```
 
-- **168 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
+- **170 server tests** cover the vault, log, network and device checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment. They pass on Linux with Python 3.10 to 3.14, and on Windows 11 with Python 3.15. GitHub runs them again on both systems after every push.
 - **Reading questions** is tested on 775 invented messages, each labelled with what it asks (`tests/questions.txt`). The word lists were tuned on them, so new wording will sometimes be misread: of the last 50 messages, before any tuning on them, 41 were read exactly as labelled, and two questions were passed over.
 - **Phone calls** are tested through a real [Asterisk](https://www.asterisk.org) server in both directions. These nine tests are skipped if Asterisk is not installed.
-- **18 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background: `pip install playwright`, `playwright install chromium`, then `python -m unittest tests.browser.test_journeys`.
+- **18 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background: `pip install playwright`, `playwright install chromium`, then `python -m unittest tests.browser.test_journeys`. Three more follow the online demo's guide before each new version of it is published.
 - **Load and age:** `tools/load_test.py` and `tools/year_test.py` produce the figures in the cost sheet.
 
 **Not tested yet:** live WhatsApp, Exotel, SIP trunk and mailbox accounts, which need the institute's own registrations. Their adapters follow the providers' documents and are tested against local stand-ins. Video between two networks may need a relay (TURN) server.
+
+## The online demo
+
+<https://ridamc26.github.io/educrm/> is for people who cannot visit an office. The page loads Python for browsers ([Pyodide](https://pyodide.org)), then this same server, its database and its screens, and runs them inside one tab. Nothing you type leaves your browser, and closing the tab removes it. It opens in Chrome, Edge, Firefox and Safari.
+
+An institute does not use it. There, the server runs on a computer in the office, as above. Three things differ in the page: every screen shares one computer's key, messages and calls reach only the simulated phone, and the attack that sends all its requests together has to send them one by one, because a browser tab has a single thread. `online_demo/`
 
 ## Commands
 
@@ -111,6 +119,7 @@ educrm/          the server: gate, vault, logbook, leads, questions, answers, dr
   doors/         office door and public door
   gateway/       one gateway, and an adapter for each provider
 web/             the screens, in plain JavaScript with no build step
+online_demo/     the same program, packed to run inside a browser tab
 tests/  tools/   tests, load test, one-year test
 deploy/          Asterisk settings for calls through your own phone line
 docs/            diagram, security note, cost sheet, going-live guide
@@ -120,4 +129,4 @@ To run it with real students, follow [docs/going-live.md](docs/going-live.md).
 
 ## Licences of what it uses
 
-Python (PSF), SQLite (public domain), Starlette and Uvicorn (BSD-3-Clause), cryptography (Apache-2.0 or BSD-3-Clause), and the Anek typeface by Ek Type (SIL Open Font License, text in `web/shared/fonts/OFL.txt`). Asterisk (GPL-2.0) is a separate program that you install only if you want it.
+Python (PSF), SQLite (public domain), Starlette and Uvicorn (BSD-3-Clause), cryptography (Apache-2.0 or BSD-3-Clause), and the Anek typeface by Ek Type (SIL Open Font License, text in `web/shared/fonts/OFL.txt`). The online demo adds Pyodide (MPL-2.0). Asterisk (GPL-2.0) is a separate program that you install only if you want it.

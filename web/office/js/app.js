@@ -52,6 +52,7 @@ async function start() {
     return;
   }
   app.institute = info.institute;
+  app.demoPassword = info.password; // sent in a demo only
   if (info.device.status !== "registered") { registerScreen(info, setup); return; }
   if (signedIn()) { try { await enter(); return; } catch (error) { if (["LOCKED", "FROZEN"].includes(error.code)) return; setToken(""); } }
   signInScreen(info);
@@ -91,7 +92,7 @@ function lockScreen() {
   if ($("#cover")) return;
   const password = h("input", { type: "password", autocomplete: "current-password", required: true, id: "password" }), wrong = h("p", { class: "red", role: "alert" });
   cover(h("form", { class: "stack", onsubmit: async (e) => { e.preventDefault(); try { await post("/api/unlock", { password: password.value }); uncover(); if (app.me) { connect(); show(true); } else start(); } catch (error) { fill(wrong, error.message); password.value = ""; } } },
-    h("h1", {}, "Locked"), h("dl", { class: "ruled" }, h("dt", {}, "Name"), h("dd", {}, h("span", {}, app.me?.name || "")), h("dt", {}, h("label", { for: "password" }, "Password")), h("dd", {}, password)), wrong, h("button", { class: "primary large" }, "Unlock"), h("button", { type: "button", class: "link", onclick: signOut }, "Sign in as someone else")));
+    h("h1", {}, "Locked"), h("dl", { class: "ruled" }, h("dt", {}, "Name"), h("dd", {}, h("span", {}, app.me?.name || "")), h("dt", {}, h("label", { for: "password" }, "Password")), h("dd", {}, password)), wrong, h("button", { class: "primary large" }, "Unlock"), app.demoPassword && h("p", { class: "small" }, `Demo password: ${app.demoPassword}`), h("button", { type: "button", class: "link", onclick: signOut }, "Sign in as someone else")));
   institute(app.institute);
 }
 function pausedScreen(error) {

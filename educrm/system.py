@@ -65,6 +65,12 @@ class EduCRM:
         self._worker.start()
 
     def _run(self) -> None:
+        run_due = self.jobs()
+        while not self._stop.wait(0.5):
+            run_due()
+
+    def jobs(self):
+        """The background jobs. Call what this returns twice a second, and it runs whichever are due."""
         never = float("-inf")  # so every job also runs once straight after the start
         jobs = [
             [1, never, self.gateway.tick],
@@ -75,7 +81,8 @@ class EduCRM:
         ]
         if "email" in self.gateway.live and self.settings.email_imap:
             jobs.append([30, never, self.collect_mail])
-        while not self._stop.wait(0.5):
+
+        def run_due() -> None:
             for job in jobs:
                 every, last, work = job
                 if time.monotonic() - last >= every:
@@ -84,6 +91,7 @@ class EduCRM:
                         work()
                     except Exception:  # one failed job must not stop the others
                         notes.exception("A background job failed")
+        return run_due
 
     def collect_mail(self) -> int:
         messages = self.gateway.live["email"].collect()

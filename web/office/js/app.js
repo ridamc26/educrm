@@ -92,7 +92,7 @@ function lockScreen() {
   if ($("#cover")) return;
   const password = h("input", { type: "password", autocomplete: "current-password", required: true, id: "password" }), wrong = h("p", { class: "red", role: "alert" });
   cover(h("form", { class: "stack", onsubmit: async (e) => { e.preventDefault(); try { await post("/api/unlock", { password: password.value }); uncover(); if (app.me) { connect(); show(true); } else start(); } catch (error) { fill(wrong, error.message); password.value = ""; } } },
-    h("h1", {}, "Locked"), h("dl", { class: "ruled" }, h("dt", {}, "Name"), h("dd", {}, h("span", {}, app.me?.name || "")), h("dt", {}, h("label", { for: "password" }, "Password")), h("dd", {}, password)), wrong, h("button", { class: "primary large" }, "Unlock"), app.demoPassword && h("p", { class: "small" }, `Demo password: ${app.demoPassword}`), h("button", { type: "button", class: "link", onclick: signOut }, "Sign in as someone else")));
+    h("h1", {}, "Locked"), h("dl", { class: "ruled" }, h("dt", {}, "Name"), h("dd", {}, h("span", {}, app.me?.name || sessionStorage.getItem("name"))), h("dt", {}, h("label", { for: "password" }, "Password")), h("dd", {}, password)), wrong, h("button", { class: "primary large" }, "Unlock"), app.demoPassword && h("p", { class: "small" }, `Demo password: ${app.demoPassword}`), h("button", { type: "button", class: "link", onclick: signOut }, "Sign in as someone else")));
   institute(app.institute);
 }
 function pausedScreen(error) {
@@ -115,6 +115,7 @@ onRefusal(["DEVICE_NOT_REGISTERED", "DEVICE_WAITING", "OUTSIDE_OFFICE"], () => {
 async function enter() {
   app.me = await get("/api/me");
   app.institute = app.me.institute;
+  sessionStorage.setItem("name", app.me.name); // for the locked screen, if this page is loaded again
   uncover();
   drawFrame();
   setUpCalls(app.me, openStudent);

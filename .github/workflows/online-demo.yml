@@ -23,6 +23,11 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the slides and the video
+        uses: actions/checkout@v5
+        with:
+          ref: media
+          path: media
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
@@ -35,7 +40,7 @@ jobs:
           cd /tmp/pyodide
           mv pyodide.mjs pyodide.asm.mjs pyodide.asm.wasm python_stdlib.zip pyodide-lock.json /tmp/python
           mv anyio-*.whl cffi-*.whl cryptography-*.whl pycparser-*.whl six-*.whl sniffio-*.whl starlette-*.whl typing_extensions-*.whl /tmp/python
-      - run: python -m online_demo.build --python /tmp/python --out /tmp/site
+      - run: python -m online_demo.build --python /tmp/python --media media --out /tmp/site
       - name: Follow the guide in a browser
         env:
           EDUCRM_ONLINE_DEMO: /tmp/site

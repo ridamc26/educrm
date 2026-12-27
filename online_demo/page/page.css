@@ -9,7 +9,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 header { display: flex; align-items: stretch; gap: 1.1rem; background: var(--ink); color: #fff; padding: 0 1rem; min-height: 2.75rem; }
 header > b { align-self: center; font-size: 1.12rem; font-weight: 740; font-stretch: 112%; }
-header > a { align-self: center; margin-left: auto; color: #fff; white-space: nowrap; }
+header > p { align-self: center; margin: 0 0 0 auto; display: flex; gap: 1.1rem; white-space: nowrap; } header a { color: #fff; }
 nav { display: flex; overflow-x: auto; scrollbar-width: none; }
 nav button { background: none; border: 0; border-top: 3px solid transparent; color: #d7def5; padding: .2rem .9rem .35rem; white-space: nowrap; }
 nav button:hover { color: #fff; background: #24336f; }
@@ -54,7 +54,7 @@ body.loading > header { display: none; }
   nav button { order: 2; } nav button:first-child { order: 0; } nav .hold { display: block; order: 1; }
 }
 @media (max-width: 720px) {
-  header { padding: 0 0 0 .7rem; gap: .6rem; } header > a { display: none; } nav small { display: none; }
+  header { padding: 0 0 0 .7rem; gap: .6rem; } header > p { display: none; } nav small { display: none; }
   #guide { flex-wrap: wrap; padding: .45rem .7rem; } #guide p { flex-basis: 100%; }
   #loading { padding: 1.6rem 1.3rem 1.4rem 2.6rem; } #loading::before { left: 1.5rem; }
 }

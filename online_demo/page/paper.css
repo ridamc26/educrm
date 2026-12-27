@@ -1,0 +1,13 @@
+/* The slides and the video, on pages of their own. */
+* { box-sizing: border-box; }
+html { font: 500 16px/1.45 "Anek", system-ui, sans-serif; color: #1a2760; background: #dfe6f1; }
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.6rem; background: #1a2760; color: #fff; padding: .55rem 1.2rem; }
+header b { font-size: 1.12rem; font-weight: 740; font-stretch: 112%; }
+nav { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; } nav a { color: #fff; }
+main { width: min(78rem, 100%); margin: 0 auto; padding: 1.4rem 1.2rem 3rem; }
+h1 { font-size: 1.5rem; line-height: 1.2; font-weight: 700; margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.4rem; margin-bottom: 1rem; } .top p { margin: 0; } a { color: #2447c8; }
+img, video { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 6px 24px -10px rgba(26, 39, 96, .45); } video { background: #1a2760; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; }
+:focus-visible { outline: 3px solid #ffe45e; outline-offset: 2px; }

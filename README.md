@@ -2,7 +2,7 @@
 
 An admissions CRM that runs inside the office. Counsellors talk to students by phone, WhatsApp, SMS, email, web chat, video and at the front desk, all on one timeline, and never see a phone number.
 
-**[Try it in your browser](https://ridamc26.github.io/educrm/).** The whole program runs inside the page, with invented students. There is nothing to install and no login.
+**[Try it in your browser](https://ridamc26.github.io/educrm/).** The whole program runs inside the page, with invented students. There is nothing to install and no login. There are also [ten slides](https://ridamc26.github.io/educrm/slides/) and a [video](https://ridamc26.github.io/educrm/video/) of two and a half minutes.
 
 Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore.
 
@@ -98,9 +98,9 @@ Open [docs/cost-per-seat.xlsx](docs/cost-per-seat.xlsx) and change the blue cell
 
 ## The online demo
 
-<https://ridamc26.github.io/educrm/> is for people who cannot visit an office. The page loads Python for browsers ([Pyodide](https://pyodide.org)), then this same server, its database and its screens, and runs them inside one tab. Nothing you type leaves your browser, and closing the tab removes it. It opens in Chrome, Edge, Firefox and Safari.
+<https://ridamc26.github.io/educrm/> is for people who cannot visit an office. The page loads Python for browsers ([Pyodide](https://pyodide.org)), then this same server, its database and its screens, and runs them inside one tab. Nothing you type leaves your browser, and closing the tab removes it. It was tested in Chrome, Firefox and WebKit, the engine of Safari.
 
-An institute does not use it. There, the server runs on a computer in the office, as above. Three things differ in the page: every screen shares one computer's key, messages and calls reach only the simulated phone, and the attack that sends all its requests together has to send them one by one, because a browser tab has a single thread. `online_demo/`
+An institute does not use it. There, the server runs on a computer in the office, as above. Three things differ in the page: every screen shares one computer's key, messages and calls reach only the simulated phone, and the attack that sends all its requests together has to send them one by one, because a browser tab has a single thread. `online_demo/` (the slides and the video are on the `media` branch)
 
 ## Commands
 

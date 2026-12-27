@@ -2,8 +2,9 @@
 
 Needs Playwright and a built demo (see online_demo/build.py):
     EDUCRM_ONLINE_DEMO=site python -m unittest tests.browser.test_online_demo
-EDUCRM_ENGINE=firefox or webkit follows the guide in Firefox or in the engine of Safari:
-    python -m unittest tests.browser.test_online_demo.OnlineDemo.test_the_guide_from_start_to_finish
+EDUCRM_ENGINE=firefox or webkit (the engine of Safari) follows the guide in that browser, and joins a page in
+Chrome with a phone that uses it:
+    python -m unittest -k guide -k real_phone tests.browser.test_online_demo
 """
 import functools
 import http.server
@@ -74,17 +75,19 @@ class OnlineDemo(unittest.TestCase):
         threading.Thread(target=cls.host.serve_forever, daemon=True).start()
         cls.address = f"http://localhost:{cls.host.server_port}/educrm/"
         cls.play = sync_playwright().start()
-        engine, chrome = os.environ.get("EDUCRM_ENGINE"), shutil.which("google-chrome") or shutil.which("chrome")
-        cls.browser = getattr(cls.play, engine).launch() if engine else cls.play.chromium.launch(args=ARGS, **({"executable_path": chrome} if chrome else {}))
+        cls.engine, chrome = os.environ.get("EDUCRM_ENGINE"), shutil.which("google-chrome") or shutil.which("chrome")
+        cls.chrome = cls.play.chromium.launch(args=ARGS, **({"executable_path": chrome} if chrome else {}))
+        cls.browser = getattr(cls.play, cls.engine).launch() if cls.engine else cls.chrome
 
     @classmethod
     def tearDownClass(cls):
-        cls.browser.close()
+        for browser in {cls.browser, cls.chrome}:
+            browser.close()
         cls.play.stop()
         cls.host.shutdown()
 
-    def open(self, width, height, relay=None):
-        context = self.browser.new_context(viewport={"width": width, "height": height})
+    def open(self, width, height, relay=None, browser=None):
+        context = (browser or self.browser).new_context(viewport={"width": width, "height": height})
         context.route_web_socket(re.compile("^wss:"), relay.take if relay else lambda _: None)  # without one, nobody answers
         page = context.new_page()
         page.set_default_timeout(15000)
@@ -174,13 +177,13 @@ class OnlineDemo(unittest.TestCase):
 
     def test_a_real_phone_joins_by_the_code(self):
         relay = Relay()
-        page, priya, _, meera = self.open(1366, 680, relay)
+        page, priya, _, meera = self.open(1366, 680, relay, self.chrome)
         page.context.grant_permissions(["clipboard-read", "clipboard-write"])
         page.get_by_role("button", name="Use a real phone").click()
         expect(page.locator(".code svg")).to_be_visible()
         page.get_by_role("button", name="Copy the link").click()
         link = page.evaluate("navigator.clipboard.readText()")
-        context = self.browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+        context = self.browser.new_context(viewport={"width": 390, "height": 780}, has_touch=True, **({} if self.engine == "firefox" else {"is_mobile": True}))
         self.addCleanup(context.close)
         context.route_web_socket(re.compile("^wss:"), relay.take)
         phone = context.new_page()

@@ -1,7 +1,8 @@
 """Email through a real mail server: Postfix takes the letters in, Dovecot keeps the mailboxes.
 
 Runs as root where Postfix and Dovecot 2.3 are installed (Ubuntu 24.04: apt install postfix dovecot-imapd
-dovecot-lmtpd) and is skipped otherwise. Dovecot 2.4 wants its settings written differently. It starts its own copies with their own folders and ports, and stops them again.
+dovecot-lmtpd) and is skipped otherwise. Dovecot 2.4 wants its settings written differently. The test starts
+its own copies with their own folders and ports, and stops them again.
 """
 import imaplib
 import os

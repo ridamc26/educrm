@@ -115,9 +115,9 @@ Run `sh start.sh` once first: it makes the `.venv` folder. On Windows, write `.v
 - **188 server tests** cover the vault, log, network and computer checks, every channel, consent, allocation, drafts, backups and HTTPS, and what happens when many people act at the same moment.
 - **21 browser journeys** follow a counsellor, team lead, manager, student and parent through the app, and check that every word stands out from its background.
 - **4 online demo tests** follow the guide, and join with a second browser as the phone, before each new version is published.
-- **After every change, GitHub** runs all 188 server tests on Linux, with a real phone server and a real mail server, and 178 of them on Windows. The browser journeys run in Chrome on Linux and in Microsoft Edge on Windows.
+- **After every change, GitHub** runs all 188 server tests on Linux, with a real phone server and a real mail server, and 178 of them on Windows. The browser journeys run in Chrome on Linux and in Microsoft Edge on Windows. The live demo's guide is followed from start to end in Firefox and in WebKit, the engine of Safari.
 - **Reading questions** is tested on more than 770 invented messages, each labelled with what it asks (`tests/questions.txt`). The word lists were tuned on them, so new wording will sometimes be misread.
-- **Phone calls** run through a real [Asterisk](https://www.asterisk.org) server in both directions, and **email** through a real [Postfix](https://www.postfix.org) and [Dovecot](https://www.dovecot.org) mail server. These tests are skipped where the servers are not installed.
+- **Phone calls** run through a real [Asterisk](https://www.asterisk.org) server in both directions, and **email** through a real [Postfix](https://www.postfix.org) and [Dovecot](https://www.dovecot.org) mail server. These tests are skipped where the servers are not installed. The email test also needs root.
 - **Load and age:** `tools/load_test.py` and `tools/year_test.py` produce the figures in the cost sheet.
 
 The browser journeys need Playwright:

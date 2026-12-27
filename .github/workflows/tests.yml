@@ -1,5 +1,6 @@
-# Runs every test after every push: the server tests on Linux and Windows, calls through a real
-# Asterisk phone server on Linux, and whole journeys in Chrome on Linux and Microsoft Edge on Windows.
+# Runs every test after every push: the server tests on Linux and Windows, calls through a real Asterisk
+# phone server and email through a real Postfix and Dovecot mail server on Linux, and whole journeys in
+# Chrome on Linux and Microsoft Edge on Windows.
 name: Tests
 on: [push, workflow_dispatch]
 permissions:
@@ -21,15 +22,18 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Install the Asterisk phone server for the call tests
+      - name: Install a phone server and a mail server
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends asterisk
-          sudo systemctl stop asterisk || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends asterisk postfix dovecot-imapd dovecot-lmtpd
+          sudo systemctl stop asterisk postfix dovecot || true
       - run: python -W ignore -m unittest discover -s tests -t . -v
         env:
           EDUCRM_NEEDS_ASTERISK: ${{ runner.os == 'Linux' && '1' || '' }}  # on Linux a missing phone server is a failure, not a skipped test
+      - name: Email through the mail server, which only root may start
+        if: runner.os == 'Linux'
+        run: sudo env "PATH=$PATH" EDUCRM_NEEDS_MAIL=1 python -W ignore -m unittest tests.test_mail -v
   journeys:
     name: Journeys in ${{ matrix.browser }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

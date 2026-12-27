@@ -63,7 +63,7 @@ The tunnel company can read what passes through the public door: enquiries, web 
 
 ## 4. The channels
 
-Each channel works on its own. Leave a channel's lines blank and its button stays off. These adapters have been tested against stand-ins, not with live accounts, so try each one with your own phone first.
+Each channel works on its own. Leave a channel's lines blank and its button stays off. These adapters have been tested against stand-ins, and calls and email also with a real phone server and mail server on the same machine. None has used a live account yet, so try each one with your own phone first.
 
 | Channel | What you need | Where messages arrive |
 |---|---|---|

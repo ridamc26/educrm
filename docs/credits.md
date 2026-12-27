@@ -52,6 +52,7 @@ The icons were drawn for EduCRM. The screens use no JavaScript library.
 
 | Part | Licence | Used for |
 |---|---|---|
+| Postfix, Dovecot | EPL-2.0 or IPL-1.0, MIT and LGPL-2.1 | A real mail server for the email test. Not included here |
 | Playwright | Apache-2.0 | Tests in a real browser |
 | PptxGenJS, sharp | MIT, Apache-2.0 | Making the slides |
 | Carlito typeface | OFL-1.1 | Pictures of the slides |

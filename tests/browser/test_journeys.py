@@ -99,8 +99,10 @@ class Journeys(unittest.TestCase):
         page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" and "status of 4" not in m.text else None)
         return page
 
-    def sign_in(self, name, context=None):
+    def sign_in(self, name, context=None, clock=False):
         page = self.page(context or self.pc)
+        if clock:
+            page.clock.install()
         page.goto(f"http://localhost:{self.office}/")
         page.click(f".demo-people button:has-text('{name}')")
         expect(page.locator(".rail")).to_be_visible()
@@ -177,7 +179,7 @@ class Journeys(unittest.TestCase):
         expect(lead.locator(".book")).not_to_contain_text("free wifi")
 
     def test_the_highlighted_step_writes_the_draft_in_one_click(self):
-        office = self.sign_in("Priya")
+        office = self.sign_in("Priya", clock=True)
         office.click(".next button:has-text('Write a reply')")
         last_date = nice_date(self.crm.db.value("SELECT deadline FROM programmes WHERE name='MBA'"))
         expect(office.locator(".composer textarea")).to_have_value(re.compile(last_date))
@@ -185,6 +187,19 @@ class Journeys(unittest.TestCase):
         office.click(".next button:has-text('Write a reply')")
         office.wait_for_timeout(500)
         expect(office.locator(".composer textarea")).to_have_value("My own words")  # never overwritten
+        # The page stays open for a while: every waiting time moves on, and the keyboard keeps its place.
+        expect(office.locator(".next")).to_contain_text(re.compile(r"waited 1\d minutes"))
+        rows = office.locator(".queue-row:has(.wait)")
+        rows.first.focus()
+        office.keyboard.press("Tab")
+        office.clock.fast_forward("10:40")
+        expect(office.locator(".next")).to_contain_text(re.compile(r"waited 2\d minutes"))
+        expect(rows.nth(1)).to_be_focused()
+        for row in rows.all():
+            beside, sentence = row.locator(".wait").inner_text(), row.locator(".why").inner_text()
+            self.assertEqual(re.findall(r"\d+", beside), re.findall(r"\d+", sentence), f"{beside}, but: {sentence}")
+        rows.nth(1).click()  # this computer's clock now differs from the server's, and the page puts that right
+        expect(office.locator(".student-head h1")).to_have_text("Harpreet Gill")
 
     def test_half_a_laptop_screen_beside_the_phone(self):
         office, phone = self.sign_in("Priya"), self.phone("Aarav Sharma")

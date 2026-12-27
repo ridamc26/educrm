@@ -41,9 +41,14 @@ export function dayName(ms) {
 export const when = (ms) => `${dayName(ms)}, ${clock(ms)}`;
 export const whenIn = (ms) => when(ms).replace(/^(Today|Yesterday|Tomorrow)/, (w) => w.toLowerCase()); // inside a sentence
 export function short(ms) { // "8 min", "3 h", "2 d"
-  const m = Math.max(0, Math.round(ms / 6e4));
+  const m = Math.max(0, Math.floor(ms / 6e4));
   return m < 1 ? "now" : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`;
 }
+export function ago(ms) { // "8 minutes", "3 hours": the same words as ago() in assist.py
+  const m = Math.max(0, Math.floor(ms / 6e4)), [size, word] = m < 60 ? [1, "minute"] : m < 1440 ? [60, "hour"] : [1440, "day"];
+  return m ? count(Math.floor(m / size), word) : "less than a minute";
+}
+export const stepText = (step) => (step.ago ? step.text.replace(step.ago, ago(now() - step.at)) : step.text); // still true when the screen has been open for an hour
 export function length(seconds) {
   if (seconds < 60) return `${Math.round(seconds)} s`;
   const m = Math.floor(seconds / 60), s = Math.round(seconds % 60);

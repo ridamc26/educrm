@@ -1,5 +1,5 @@
 // One student: who they are, what to do next, everything said so far, and the reply box.
-import { $, bar, day, fill, h, icon, now, rupees, when, whenIn, withBars } from "/dom.js";
+import { $, bar, day, fill, h, icon, now, rupees, stepText, when, whenIn, withBars } from "/dom.js";
 import { get, post } from "./api.js";
 import { CHANNEL, drawTimeline } from "./timeline.js";
 import { act, confirmBox, dialog, dayAt, field, menu, nextTimes, oops, select, toast } from "./ui.js";
@@ -131,9 +131,10 @@ export class StudentPage {
     const n = this.data.next, buttons = { call: ["Call now", "call", (b) => this.call(b)], reply: ["Write a reply", "note", (b) => this.answer(n.channel, b)], meet: ["I am with them now", "check", (b) => act(b, () => post(`/api/students/${this.id}/meet`), "Marked as met.")],
       ask: ["Ask the parent", "sms", (b) => this.askConsent(b)], answer: ["Answer it", "note", (b) => this.answer(this.channel === "note" ? null : this.channel, b)], plan: ["Plan a follow-up", "clock", () => this.plan()] }[n.do];
     this.step.classList.toggle("calm", n.do === "none");
-    const after = n.do === "none" && this.nextUp?.();
-    fill(this.step, h("p", {}, h("span", { class: "mark" }, n.text)), this.may && buttons && h("button", { type: "button", onclick: (e) => buttons[2](e.currentTarget) }, icon(buttons[1], 18), buttons[0]),
+    const after = n.do === "none" && this.nextUp?.(), held = $(":focus-visible", this.step);
+    fill(this.step, h("p", {}, h("span", { class: "mark" }, stepText(n))), this.may && buttons && h("button", { type: "button", onclick: (e) => buttons[2](e.currentTarget) }, icon(buttons[1], 18), buttons[0]),
       after && h("button", { type: "button", title: "Next student (N)", onclick: after.open }, `Next: ${after.name}`));
+    if (held) $("button", this.step)?.focus();
   }
 
   contacts() { return h("ul", { class: "contacts" }, this.data.contacts.map((c) => h("li", {}, icon(c.kind === "email" ? "email" : c.kind === "whatsapp" ? "whatsapp" : "phone", 18), bar(c), LABEL[c.label] && h("small", {}, LABEL[c.label])))); }

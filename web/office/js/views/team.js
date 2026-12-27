@@ -1,5 +1,5 @@
 // Team lead's floor: who is busy, who is late, and one step to move students.
-import { count, fill, h, now, short } from "/dom.js";
+import { count, fill, h, now, short, stepText } from "/dom.js";
 import { get, on, post } from "../api.js";
 import { act, empty, oops, select, toast } from "../ui.js";
 
@@ -24,7 +24,7 @@ export function teamView(app) {
     };
     drawBar();
     return h("div", {}, bar, h("ul", { class: "lines", "aria-label": key }, cards.map((c) => h("li", {}, h("input", { type: "checkbox", checked: picked.has(c.id), "aria-label": `Choose ${c.name}`, onchange: (e) => { e.target.checked ? picked.add(c.id) : picked.delete(c.id); drawBar(); } }),
-      h("button", { type: "button", class: "line", onclick: () => app.openStudent(c.id) }, h("b", {}, c.name), h("span", {}, c.programme || "No programme"), h("span", {}, c.owner || "Nobody"), h("span", { class: "grow" }, c.text), c.waiting && h("span", { class: "red" }, short(now() - c.waiting)))))));
+      h("button", { type: "button", class: "line", onclick: () => app.openStudent(c.id) }, h("b", {}, c.name), h("span", {}, c.programme || "No programme"), h("span", {}, c.owner || "Nobody"), h("span", { class: "grow" }, stepText(c)), c.waiting && h("span", { class: "red" }, short(now() - c.waiting)))))));
   }
   function draw() {
     if (!data) return;

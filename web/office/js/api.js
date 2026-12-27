@@ -17,7 +17,7 @@ export function setToken(value) {
 const watchers = new Map(); // code -> what the app does about it
 export const onRefusal = (codes, act) => codes.forEach((c) => watchers.set(c, act));
 
-export async function ask(method, path, data, { quiet = false } = {}) {
+export async function ask(method, path, data, { quiet = false, again = false } = {}) {
   const body = data === undefined ? "" : JSON.stringify(data);
   let reply;
   try {
@@ -31,6 +31,10 @@ export async function ask(method, path, data, { quiet = false } = {}) {
   const out = await reply.json().catch(() => ({}));
   if (!reply.ok) {
     const refusal = new Refusal(out.error || { code: "ERROR", message: "Something went wrong. Try again." }, reply.status);
+    if (refusal.code === "CLOCK" && !again) { // this computer's clock was changed while the page was open
+      await hello();
+      return ask(method, path, data, { quiet, again: true });
+    }
     watchers.get(refusal.code)?.(refusal);
     throw refusal;
   }
@@ -93,8 +97,9 @@ export async function connect() {
           }
         }
       } else if (reply.status === 401 || reply.status === 403) {
-        await reply.body?.cancel();
-        return;
+        const { error } = await reply.json().catch(() => ({}));
+        if (error?.code !== "CLOCK") return;
+        await hello();
       }
     } catch { /* the network dropped; try again below */ }
     if (control.signal.aborted) return;

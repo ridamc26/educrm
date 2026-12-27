@@ -1,5 +1,5 @@
 // Counsellor's home: the queue on the left, the student on the right.
-import { $, count, fill, h, icon, longDay, now, short } from "/dom.js";
+import { $, count, fill, h, icon, longDay, now, short, stepText } from "/dom.js";
 import { get, on } from "../api.js";
 import { StudentPage } from "../student.js";
 import { oops } from "../ui.js";
@@ -20,7 +20,7 @@ export function dayView(app, id) {
     const since = c.desk || c.waiting, late = c.waiting && now() - c.waiting > me.response_minutes * 6e4;
     return h("button", { type: "button", class: `queue-row${c.id === page.id ? " open" : ""}`, data: { id: c.id }, onclick: () => { page.drawer(); app.go("day", c.id); } },
       icon(c.desk ? "walkin" : c.do === "call" ? "call" : c.channel || { ask: "sms", answer: "alert" }[c.do] || "clock", 19),
-      h("span", { class: "name" }, next ? h("span", { class: "mark" }, c.name) : c.name), since && h("span", { class: `wait${late ? " red" : ""}` }, short(now() - since)), h("span", { class: "why" }, c.text));
+      h("span", { class: "name" }, next ? h("span", { class: "mark" }, c.name) : c.name), since && h("span", { class: `wait${late ? " red" : ""}` }, short(now() - since)), h("span", { class: "why" }, stepText(c)));
   }
 
   function draw() {
@@ -29,10 +29,11 @@ export function dayView(app, id) {
     order = GROUPS.flatMap(([key]) => data[key]);
     const first = [...data.desk, ...data.waiting, ...data.due][0], left = data.counts.desk + data.counts.waiting + data.counts.due;
     fill(top, h("h1", {}, "My day"), h("p", {}, longDay(now())), h("p", { class: "soft" }, left ? `${count(left, "student")} to go. ` : "All caught up. ", `${count(data.done.replies, "message")} and ${count(data.done.calls, "call")} done today.`));
-    const at = list.scrollTop;
+    const at = list.scrollTop, held = $(":focus-visible", list)?.dataset.id;
     fill(list, left || data.blocked.length ? GROUPS.map(([key, name]) => data[key].length ? h("section", {}, h("h2", {}, name, h("b", {}, data.counts[key])), data[key].map((c) => row(c, c.id === first?.id))) : null)
       : h("div", { class: "empty" }, h("h3", {}, "Nobody is waiting"), h("p", {}, "New students and replies appear here by themselves. Use Find to open anyone on your list.")));
     list.scrollTop = at;
+    if (held) $(`[data-id="${held}"]`, list)?.focus({ preventScroll: true }); // someone using the keyboard keeps their place
   }
 
   async function load(quiet = true) {

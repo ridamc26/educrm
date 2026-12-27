@@ -84,10 +84,9 @@ class OfficeApi:
     # ---- counsellor: my day ------------------------------------------------------
 
     def _card(self, s, names, programmes) -> dict:
-        step = self.crm.assist.next_step(s)
         return {"id": s["id"], "name": s["name"], "city": s["city"], "programme": programmes.get(s["programme_id"]), "stage": s["stage"],
                 "owner": names.get(s["owner_id"]), "owner_id": s["owner_id"], "waiting": s["waiting_since"], "desk": s["at_desk_since"], "next_at": s["next_at"],
-                "next_note": s["next_note"], "since": s["stage_at"], "do": step["do"], "text": step["text"], "channel": step.get("channel")}
+                "next_note": s["next_note"], "since": s["stage_at"], **self.crm.assist.next_step(s)}
 
     def _programmes(self) -> dict[int, str]:
         return {r["id"]: r["name"] for r in self.db.all("SELECT id, name FROM programmes")}

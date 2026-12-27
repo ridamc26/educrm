@@ -208,6 +208,10 @@ class AssistTests(OfficeTest):
         self.assertEqual(step(), "plan")
         self.db.run("UPDATE students SET at_desk_since=? WHERE id=?", now(), sid)
         self.assertEqual(step(), "meet")
+        for at in (now() - 7300000, now() + 60000):
+            self.db.run("UPDATE students SET at_desk_since=NULL, next_at=?, next_note='Send the AMCAT date and 0% loan {ago}' WHERE id=?", at, sid)
+            text = self.s.assist.next_step(self.row(sid))["text"]
+            self.assertTrue(text.endswith(": Send the AMCAT date and 0% loan {ago}."), text)  # the note stays as it was written
 
     def test_a_local_model_may_reword_but_not_change_a_fee(self):
         api = FakeApi({"/api/generate": (200, {"response": ""})})

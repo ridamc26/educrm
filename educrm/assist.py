@@ -65,6 +65,12 @@ def ago(ms: int) -> str:
     return "less than a minute"
 
 
+def timed(do: str, at: int, sentence: str, **more) -> dict:
+    """A step that says how long ago something was. With `at`, an open screen keeps `ago` true as the minutes pass."""
+    words = ago(now() - at)
+    return {"do": do, "text": sentence.replace("{ago}", words, 1), "at": at, "ago": words, **more}
+
+
 class Assist:
     def __init__(self, db: Database, vault: Vault, leads: Leads, gateway, settings: Settings):
         self.db, self.vault, self.leads, self.gateway, self.settings = db, vault, leads, gateway, settings
@@ -82,7 +88,7 @@ class Assist:
         if s["erased_at"]:
             return {"do": "none", "text": "This student's details were erased at their request."}
         if s["at_desk_since"]:
-            return {"do": "meet", "text": f"At the front desk now. Waiting {ago(t - s['at_desk_since'])}."}
+            return timed("meet", s["at_desk_since"], "At the front desk now. Waiting {ago}.")
         if not rule["open"]:
             can_ask = rule["code"] == "parent" and not rule.get("asked") and not rule.get("refused")
             return {"do": "ask" if can_ask else "none", "text": rule["why"]}
@@ -90,13 +96,12 @@ class Assist:
             return {"do": "none", "text": "Enrolled. Nothing left to do." if s["stage"] == "enrolled" else f"Not joining: {s['closed_why'] or 'no reason given'}."}
         if s["waiting_since"]:
             last = self.db.one("SELECT channel, kind FROM events WHERE student_id=? AND direction='in' AND channel<>'crm' ORDER BY at DESC, id DESC LIMIT 1", s["id"])
-            waited = ago(t - s["waiting_since"])
             if last and last["kind"] == "call":
-                return {"do": "call", "text": f"Call back. They rang {waited} ago and nobody answered."}
+                return timed("call", s["waiting_since"], "Call back. They rang {ago} ago and nobody answered.")
             if s["stage"] == "new" and not s["first_reply_at"]:
-                return {"do": "call", "text": f"Make the first call. They enquired {waited} ago."}
+                return timed("call", s["waiting_since"], "Make the first call. They enquired {ago} ago.")
             channel = last["channel"] if last else "whatsapp"
-            return {"do": "reply", "channel": channel, "text": f"Reply on {SOURCES.get(channel, channel)}. They have waited {waited}."}
+            return timed("reply", s["waiting_since"], f"Reply on {SOURCES.get(channel, channel)}. They have waited {{ago}}.", channel=channel)
         left = self.db.one("SELECT * FROM questions WHERE student_id=? AND state='open' ORDER BY at, id LIMIT 1", s["id"])
         if left:
             asked = self.vault.open(left["sealed"], f"question:{s['id']}")
@@ -105,10 +110,11 @@ class Assist:
         if s["next_at"]:
             note = f": {s['next_note']}" if s["next_note"] else ""
             if s["next_at"] < t:
-                return {"do": "call", "text": f"Follow-up was due {ago(t - s['next_at'])} ago{note}."}
+                return timed("call", s["next_at"], f"Follow-up was due {{ago}} ago{note}.")
             due = datetime.fromtimestamp(s["next_at"] / 1000)
             if due.date() == datetime.now().date():
-                return {"do": "call", "text": f"Follow-up is due today at {due:%I:%M %p}{note}.".replace(" 0", " ").replace("AM", "am").replace("PM", "pm")}
+                clock = f"{due:%I:%M %p}".lstrip("0").lower()
+                return {"do": "call", "text": f"Follow-up is due today at {clock}{note}."}
             return {"do": "none", "text": f"Next follow-up is in {ago(s['next_at'] - t)}{note}."}
         return {"do": "plan", "text": "Nothing is planned. Choose the next follow-up."}
 
